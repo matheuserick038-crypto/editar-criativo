@@ -57,11 +57,14 @@ público usa, o inimigo comum, as falsas soluções, as comparações de preço.
 - tela dividida (linha vermelha no meio) ou tela cheia;
 - faixa vermelha de gancho nos primeiros segundos (ou cartão de "pergunta frequente");
 - faixa fixa com nome e preço do produto, que entra depois do gancho;
-- legenda palavra por palavra;
+- legenda palavra por palavra (fonte Poppins, contorno fino, sombra suave e entrada com "pop");
 - textos na tela que entram numa palavra falada ("TESTE 1" quando a narração diz "primeiro");
 - rótulos sobre cada exercício ("12 reps", "8 x lado");
 - fechamento com a capa do produto e faixa verde de chamada para ação;
-- "whoosh" nos cortes, "pop" no início, trilha opcional e volume equilibrado.
+- zoom lento em tudo e "punch" de zoom em cada corte, para nada ficar parado;
+- cor unificada entre clipes de origens diferentes (contraste, saturação, nitidez e grão leve);
+- trilha que abaixa sozinha quando a voz fala, "whoosh" só nas viradas, "pop" no início, e áudio final a
+  -14 LUFS (o volume padrão de Reels e TikTok) com ganho fixo, sem mexer na naturalidade da voz.
 
 **5. Entrega** os vídeos em `01_prontos` e a planilha resumo.
 

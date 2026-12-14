@@ -28,12 +28,37 @@ from transcrever import transcrever
 VOZ_EDGE_PADRAO = "pt-BR-AntonioNeural"
 VOZ_ELEVEN_PADRAO = "pNInz6obpgDQGcFmaJgB"  # "Adam" — troque pelo voice_id da sua conta
 PAUSA_HOOK_BODY = 0.18
+# Converte a narração para 44,1 kHz sem a "imagem" do reamostrador e sem uma segunda compressão forte.
+AF_NARRACAO = "aresample=44100:resampler=soxr:precision=28,lowpass=f=11500"
+BITRATE_NARRACAO = "256k"
 
 
 # ---------------------------------------------------------------- edge-tts
+_EDGE_FORMATO_PADRAO = "audio-24khz-48kbitrate-mono-mp3"
+_EDGE_FORMATO_BOM = "audio-24khz-96kbitrate-mono-mp3"  # o maior que o serviço aceita (testado em 2026-11-30)
+
+
+def _edge_formato_96k() -> None:
+    """O edge-tts pede MP3 de 48 kbps fixo (som de rádio, metálico). Troca o pedido por 96 kbps.
+    Textos de hook/body cabem num pedido só, então a conta de offsets do edge-tts por bitrate não entra."""
+    import aiohttp  # noqa: PLC0415
+
+    ws = aiohttp.ClientWebSocketResponse
+    if getattr(ws.send_str, "_formato_96k", False):
+        return
+    original = ws.send_str
+
+    async def send_str(self, data, *args, **kwargs):
+        return await original(self, data.replace(_EDGE_FORMATO_PADRAO, _EDGE_FORMATO_BOM), *args, **kwargs)
+
+    send_str._formato_96k = True
+    ws.send_str = send_str
+
+
 async def _edge(texto: str, voz: str, velocidade: str, destino: Path) -> list[dict]:
     import edge_tts  # noqa: PLC0415
 
+    _edge_formato_96k()
     com = edge_tts.Communicate(texto, voz, rate=velocidade, boundary="WordBoundary")
     palavras = []
     with open(destino, "wb") as f:
@@ -177,11 +202,11 @@ def narrar_criativo(oferta: Path, criativo: dict, ajustes: dict, refazer: bool) 
             fim_hook = dur
         deslocamento += dur + PAUSA_HOOK_BODY
     if len(partes) == 1:
-        ffmpeg("-i", partes[0], "-ac", "1", "-ar", "44100", "-b:a", "160k", final)
+        ffmpeg("-i", partes[0], "-af", AF_NARRACAO, "-ac", "1", "-b:a", BITRATE_NARRACAO, final)
     else:
         ffmpeg("-i", partes[0], "-i", partes[1], "-filter_complex",
-               f"[0:a]apad=pad_dur={PAUSA_HOOK_BODY}[a0];[a0][1:a]concat=n=2:v=0:a=1[a]",
-               "-map", "[a]", "-ac", "1", "-ar", "44100", "-b:a", "160k", final)
+               f"[0:a]apad=pad_dur={PAUSA_HOOK_BODY}[a0];[a0][1:a]concat=n=2:v=0:a=1,{AF_NARRACAO}[a]",
+               "-map", "[a]", "-ac", "1", "-b:a", BITRATE_NARRACAO, final)
     if criativo.get("gancho_duracao"):
         fim_hook = float(criativo["gancho_duracao"])
     meta = {"palavras": palavras, "fim_hook": round(fim_hook, 3), "duracao": round(duracao(final), 3), "motor": motor}

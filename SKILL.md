@@ -210,6 +210,15 @@ Campos:
 - `midias` / `midias_baixo`: opcionais. Sem elas, o kit sorteia de `02_brutos`, `04_imagens`, `03_apresentadora`
   (metade em cima, metade embaixo). Escolha manualmente quando houver mídia que combina com a fala.
 - `ritmo`: segundos por corte (padrão 2.2). `sfx`: false desliga efeitos. `musica`: false desliga trilha.
+  `volume_musica` (padrão 0.16): a trilha abaixa sozinha quando a voz fala (ducking).
+- **Acabamento profissional (ligado por padrão em todos os criativos):** legenda em Poppins com contorno fino,
+  sombra suave e entrada com "pop"; faixas com sombra e linhas equilibradas; zoom lento em todo vídeo e imagem
+  + "punch" de zoom em cada corte; cor unificada (contraste, saturação, nitidez, grão leve); whoosh só nos
+  cortes que marcam mudança (fim do gancho, itens de lista); áudio final a -14 LUFS (padrão Reels/TikTok) com
+  **ganho fixo** — não ponha compressor/EQ/loudnorm dinâmico na voz neural: ela já vem tratada e fica
+  "espremida/travada"; exportação H.264 high CRF 17. Desligue por criativo com
+  `"movimento": false` (ex.: tela gravada com texto pequeno na borda), `"acabamento": false` (cor original) ou
+  `"sfx_todos_cortes": true` (volta o whoosh em todo corte).
 - `gancho_duracao`: força quanto tempo a faixa de gancho fica na tela (padrão: até o fim do hook falado).
 - `midias_gancho` (tela cheia): mídias usadas só durante o hook; o corpo usa só `midias`. Evita que a imagem
   de impacto do gancho (moeda, esqueleto) volte no meio do vídeo. O kit sempre corta no fim do hook.
@@ -255,6 +264,8 @@ de forma intermitente; o kit já tenta 5 vezes antes de desistir daquele criativ
 Narra quem ainda não tem narração e monta tudo em `01_prontos/<id>.mp4` (1080x1920, 30 fps, H.264 + AAC),
 mais `01_prontos/lote_NN_resumo.csv`. Lotes grandes demoram (≈20–60 s por criativo): rode em segundo plano.
 `--ids c03,c07` refaz só alguns; `narrar.py --refazer --ids c03` regenera a voz.
+`--saida _work/teste` renderiza em outra pasta da oferta, sem sobrescrever o que já está em `01_prontos`
+(use para comparar antes × depois).
 
 ## 7. Conferir e entregar
 

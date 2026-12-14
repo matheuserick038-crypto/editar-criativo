@@ -9,24 +9,53 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from comum import LARGURA, fonte
 
 ROXO = (124, 58, 237, 255)
-AMARELO = (255, 224, 27, 255)
+AMARELO = (255, 214, 10, 255)
 BRANCO = (255, 255, 255, 255)
 PRETO = (0, 0, 0, 255)
+TINTA = (14, 14, 18, 255)        # contorno quase preto (preto puro fica "chapado")
 VERMELHO = (225, 29, 42, 255)
 
 ALTURA_CANVAS_LEGENDA = 360
-TAM_LEGENDA = 84
-TAM_GANCHO = 62
-LARGURA_UTIL = 960
+TAM_LEGENDA = 78
+TAM_GANCHO = 60
+LARGURA_UTIL = 940
+CONTORNO = 6                     # contorno médio + sombra suave: legível em fundo branco sem ficar "chapado"
+POP = (0.82, 0.94, 1.04)         # escala dos 3 primeiros quadros de cada grupo de legenda (efeito "pop")
 
 
 def _fonte(tipo: str, tamanho: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(fonte(tipo), tamanho)
+
+
+def _sombra(camada: Image.Image, deslocamento: int = 6, raio: int = 7, opacidade: int = 150) -> Image.Image:
+    """Sombra projetada suave a partir do canal alfa da camada."""
+    alfa = camada.getchannel("A").point(lambda v: v * opacidade // 255)
+    sombra = Image.new("RGBA", camada.size, (0, 0, 0, 0))
+    sombra.putalpha(alfa)
+    sombra = sombra.filter(ImageFilter.GaussianBlur(raio))
+    fundo = Image.new("RGBA", camada.size, (0, 0, 0, 0))
+    fundo.alpha_composite(sombra, (0, deslocamento))
+    fundo.alpha_composite(camada)
+    return fundo
+
+
+def _escalar(img: Image.Image, escala: float) -> Image.Image:
+    """Redimensiona o conteúdo em torno do centro, mantendo o tamanho do canvas."""
+    if abs(escala - 1.0) < 1e-3:
+        return img
+    w, h = img.size
+    nw, nh = max(int(w * escala), 1), max(int(h * escala), 1)
+    menor = img.resize((nw, nh), Image.LANCZOS)
+    saida = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    saida.alpha_composite(menor.crop((max((nw - w) // 2, 0), max((nh - h) // 2, 0),
+                                      max((nw - w) // 2, 0) + min(w, nw), max((nh - h) // 2, 0) + min(h, nh))),
+                          (max((w - nw) // 2, 0), max((h - nh) // 2, 0)))
+    return saida
 
 
 def agrupar(palavras: list[dict], max_palavras: int = 3, max_chars: int = 18) -> list[list[dict]]:
@@ -60,33 +89,34 @@ def _quebrar_linhas(textos: list[str], f: ImageFont.FreeTypeFont, espaco: int, l
     return linhas
 
 
-def render_legenda(textos: list[str], ativo: int, estilo: str, destino: Path) -> None:
+def render_legenda(textos: list[str], ativo: int, estilo: str, destino: Path, escala: float = 1.0) -> None:
     textos = [re.sub(r"(?<!\.)[,;:.]$", "", t).upper() for t in textos]  # mantém ? ! e reticências
     f = _fonte("legenda", TAM_LEGENDA)
-    espaco = int(TAM_LEGENDA * 0.28)
-    contorno = 7
+    espaco = int(TAM_LEGENDA * 0.30)
     img = Image.new("RGBA", (LARGURA, ALTURA_CANVAS_LEGENDA), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    linhas = _quebrar_linhas(textos, f, espaco, LARGURA_UTIL)
+    linhas = _quebrar_linhas(textos, f, espaco + 8, LARGURA_UTIL)
     asc, desc = f.getmetrics()
-    altura_linha = asc + desc + 14
+    altura_linha = asc + desc + 6
     y = (ALTURA_CANVAS_LEGENDA - altura_linha * len(linhas)) // 2
     for linha in linhas:
+        # espaço igual para todas as palavras (a linha não "pula" quando a caixa muda de palavra); um pouco
+        # maior na caixa roxa para a caixa não encostar na vizinha
+        esp = espaco + (8 if estilo == "caixa_roxa" else 0)
         larguras = [f.getlength(textos[i]) for i in linha]
-        total = sum(larguras) + espaco * (len(linha) - 1)
+        total = sum(larguras) + esp * (len(linha) - 1)
         x = (LARGURA - total) / 2
         for i, lw in zip(linha, larguras):
             if i == ativo and estilo == "caixa_roxa":
-                pad_x, pad_y = 16, 8
-                d.rounded_rectangle([x - pad_x, y - pad_y + 6, x + lw + pad_x, y + asc + desc + pad_y - 4],
-                                    radius=18, fill=ROXO)
+                topo, base = y + desc * 0.55, y + asc + desc * 0.35
+                d.rounded_rectangle([x - 15, topo - 6, x + lw + 15, base + 4], radius=16, fill=ROXO)
                 d.text((x, y), textos[i], font=f, fill=BRANCO)
             else:
                 cor = AMARELO if (i == ativo and estilo == "palavra_amarela") else BRANCO
-                d.text((x, y), textos[i], font=f, fill=cor, stroke_width=contorno, stroke_fill=PRETO)
-            x += lw + espaco
+                d.text((x, y), textos[i], font=f, fill=cor, stroke_width=CONTORNO, stroke_fill=TINTA)
+            x += lw + esp
         y += altura_linha
-    img.save(destino)
+    _escalar(_sombra(img), escala).save(destino)
 
 
 def cor_rgba(valor, padrao=BRANCO) -> tuple[int, int, int, int]:
@@ -97,6 +127,21 @@ def cor_rgba(valor, padrao=BRANCO) -> tuple[int, int, int, int]:
         v = valor.lstrip("#")
         return int(v[0:2], 16), int(v[2:4], 16), int(v[4:6], 16), 255
     return tuple(valor[:3]) + (255,)
+
+
+def _quebrar_equilibrado(pals: list[str], f: ImageFont.FreeTypeFont, espaco: int, largura: int) -> list[list[int]]:
+    """Mesma quantidade de linhas da quebra comum, mas com linhas de tamanho parecido
+    (evita palavra sozinha na última linha: 'ANÚNCIO PRONTO EM 1 / MINUTO' → 'ANÚNCIO PRONTO / EM 1 MINUTO')."""
+    linhas = _quebrar_linhas(pals, f, espaco, largura)
+    if len(linhas) < 2:
+        return linhas
+    limite = largura
+    while limite > 200:
+        tentativa = _quebrar_linhas(pals, f, espaco, limite - 10)
+        if len(tentativa) != len(linhas):
+            break
+        linhas, limite = tentativa, limite - 10
+    return linhas
 
 
 def render_faixa(texto: str, destino: Path, cor=VERMELHO, cor_texto=BRANCO, caixa_alta: bool = True,
@@ -111,22 +156,24 @@ def render_faixa(texto: str, destino: Path, cor=VERMELHO, cor_texto=BRANCO, caix
         base = len(palavras)
         pals = trecho.split()
         palavras += pals
-        linhas += [[base + i for i in ln] for ln in _quebrar_linhas(pals, f, espaco, 880)]
+        linhas += [[base + i for i in ln] for ln in _quebrar_equilibrado(pals, f, espaco, 880)]
     asc, desc = f.getmetrics()
     altura_linha = asc + desc + 4
     larg_linhas = [f.getlength(" ".join(palavras[i] for i in ln)) for ln in linhas]
-    pad_x, pad_y = 30, 20
+    pad_x, pad_y = 34, 18
+    m = 16                                  # margem transparente para a sombra
     w = int(max(larg_linhas) + 2 * pad_x)
     h = int(altura_linha * len(linhas) + 2 * pad_y)
-    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    img = Image.new("RGBA", (w + 2 * m, h + 2 * m), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle([0, 0, w - 1, h - 1], radius=16, fill=cor)
-    y = pad_y
+    d.rounded_rectangle([m, m, m + w - 1, m + h - 1], radius=min(22, h // 2), fill=cor)
+    y = m + pad_y - int(desc * 0.25)        # Poppins tem descendente alto: compensa para centralizar
     for ln, lw in zip(linhas, larg_linhas):
-        d.text(((w - lw) / 2, y), " ".join(palavras[i] for i in ln), font=f, fill=cor_texto)
+        d.text((m + (w - lw) / 2, y), " ".join(palavras[i] for i in ln), font=f, fill=cor_texto)
         y += altura_linha
+    img = _sombra(img, deslocamento=5, raio=8, opacidade=120)
     img.save(destino)
-    return w, h
+    return img.size
 
 
 def render_cartao(texto: str, destino: Path, titulo: str = "PERGUNTA FREQUENTE") -> tuple[int, int]:
@@ -161,14 +208,15 @@ def render_cartao(texto: str, destino: Path, titulo: str = "PERGUNTA FREQUENTE")
 def render_rotulo(texto: str, destino: Path, tamanho: int = 60) -> tuple[int, int]:
     """Rótulo pequeno sobre o exercício (ex.: '12 reps', '8 x lado'): branco com contorno, sem caixa."""
     f = _fonte("legenda", tamanho)
-    contorno = 5
-    w = int(f.getlength(texto)) + 2 * contorno + 8
+    contorno = CONTORNO
+    m = 14
+    w = int(f.getlength(texto)) + 2 * contorno + 8 + 2 * m
     asc, desc = f.getmetrics()
-    h = asc + desc + 2 * contorno
+    h = asc + desc + 2 * contorno + 2 * m
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    ImageDraw.Draw(img).text((contorno + 4, contorno), texto, font=f, fill=BRANCO,
-                             stroke_width=contorno, stroke_fill=PRETO)
-    img.save(destino)
+    ImageDraw.Draw(img).text((m + contorno + 4, m + contorno), texto, font=f, fill=BRANCO,
+                             stroke_width=contorno, stroke_fill=TINTA)
+    _sombra(img).save(destino)
     return w, h
 
 
@@ -184,6 +232,19 @@ def trilha_legendas(palavras: list[dict], estilo: str, duracao_total: float, pas
         fim_grupo = grupos[gi + 1][0]["ini"] if gi + 1 < len(grupos) else grupo[-1]["fim"] + 0.35
         textos = [p["t"] for p in grupo]
         for wi, p in enumerate(grupo):
+            if wi == 0:
+                # entrada do grupo com "pop" (3 quadros crescendo), se couber antes da próxima palavra
+                prox = grupo[1]["ini"] if len(grupo) > 1 else fim_grupo
+                if prox - p["ini"] > (len(POP) + 2) / 30:
+                    for k, esc in enumerate(POP):
+                        arq = pasta / f"leg_{n:04d}_pop{k}.png"
+                        render_legenda(textos, wi, estilo, arq, escala=esc)
+                        eventos.append((arq, p["ini"] + k / 30))
+                    arq = pasta / f"leg_{n:04d}.png"
+                    render_legenda(textos, wi, estilo, arq)
+                    eventos.append((arq, p["ini"] + len(POP) / 30))
+                    n += 1
+                    continue
             arq = pasta / f"leg_{n:04d}.png"
             render_legenda(textos, wi, estilo, arq)
             eventos.append((arq, p["ini"]))

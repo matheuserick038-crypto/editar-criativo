@@ -25,7 +25,15 @@ from narrar import narrar_criativo
 
 LINHA = 12                       # espessura da linha vermelha (par: cada metade precisa de altura par)
 META_ALTURA = (ALTURA - LINHA) // 2
-X264 = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"]
+# intermediários quase sem perda (o vídeo é recomprimido na composição final; CRF 20 aqui somava perda)
+X264 = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p"]
+# exportação final: mais nitidez em texto/tela gravada e menos blocos no feed
+X264_FINAL = ["-c:v", "libx264", "-preset", "slow", "-crf", "17", "-profile:v", "high", "-pix_fmt", "yuv420p"]
+PUNCH = "0.07*exp(-on/3)"        # "soco" de zoom nos 3–4 primeiros quadros de cada corte (transição de edição)
+DERIVA = 0.05                    # zoom lento contínuo em vídeos (5% ao longo do corte): nada fica parado
+# acabamento de cor aplicado só às imagens (antes de legenda/faixas): contraste, cor, nitidez e grão leve
+# que unificam clipes de origens diferentes
+ACABAMENTO = "eq=contrast=1.05:saturation=1.08:gamma=0.98,unsharp=5:5:0.45:5:5:0.0,noise=alls=2:allf=t"
 
 
 def _semente(*partes) -> int:
@@ -34,11 +42,13 @@ def _semente(*partes) -> int:
 
 # ---------------------------------------------------------------- trilha visual
 def _pedaco(src: Path, dur: float, w: int, h: int, destino: Path, rnd: random.Random,
-            encaixe: str = "corte") -> None:
+            encaixe: str = "corte", movimento: bool = True) -> None:
     quadros = max(int(round(dur * FPS)), 1)
+    punch = f"+{PUNCH}" if movimento else ""
     if src.suffix.lower() in EXT_IMAGEM:
         zoom_in = rnd.random() < 0.6
-        z = f"min(1+0.10*on/{quadros},1.10)" if zoom_in else f"max(1.10-0.10*on/{quadros},1.0)"
+        z = (f"min(1+0.10*on/{quadros},1.10){punch}" if zoom_in
+             else f"max(1.10-0.10*on/{quadros},1.0){punch}")
         vf = (f"scale={w * 2}:{h * 2}:force_original_aspect_ratio=increase,crop={w * 2}:{h * 2},"
               f"zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={quadros}:s={w}x{h}:fps={FPS},setsar=1")
         ffmpeg("-i", src, "-vf", vf, "-frames:v", quadros, *X264, "-an", destino)
@@ -51,6 +61,11 @@ def _pedaco(src: Path, dur: float, w: int, h: int, destino: Path, rnd: random.Ra
     else:
         inicio = rnd.uniform(0, max(0.0, total - dur - 0.05))
     vf = f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},fps={FPS},setsar=1"
+    if movimento:
+        # zoom lento + punch no início do corte; sobe a escala antes do zoompan para o movimento não "tremer"
+        sw2, sh2 = (w * 3 // 2) // 2 * 2, (h * 3 // 2) // 2 * 2
+        vf += (f",scale={sw2}:{sh2}:flags=bicubic,zoompan=z='1+{DERIVA}*on/{quadros}+{PUNCH}':"
+               f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={w}x{h}:fps={FPS},setsar=1")
     sw, sh = _dimensoes(src)
     if encaixe == "desfoque" and sw and sh and sw / sh > 1.1 and w / h < 0.8:
         # vídeo horizontal em tela vertical: o recorte central perde o exercício. Mostra uma faixa larga
@@ -168,7 +183,8 @@ def _resolver_textos(itens: list[dict], palavras: list[dict], fim_h: float, dur:
 
 
 def trilha(midias: list[Path], cortes: list[float], dur_total: float, w: int, h: int,
-           pasta: Path, semente: int, embaralhar: bool = True, encaixe: str = "corte") -> Path:
+           pasta: Path, semente: int, embaralhar: bool = True, encaixe: str = "corte",
+           movimento: bool = True) -> Path:
     pasta.mkdir(parents=True, exist_ok=True)
     rnd = random.Random(semente)
     fila = list(midias)
@@ -179,7 +195,7 @@ def trilha(midias: list[Path], cortes: list[float], dur_total: float, w: int, h:
         fim = cortes[i + 1] if i + 1 < len(cortes) else dur_total
         src = fila[i % len(fila)]
         destino = pasta / f"p{i:03d}.mp4"
-        _pedaco(src, fim - ini, w, h, destino, rnd, encaixe)
+        _pedaco(src, fim - ini, w, h, destino, rnd, encaixe, movimento)
         pedacos.append(destino)
     lista = pasta / "pedacos.txt"
     lista.write_text("".join(f"file '{p.as_posix()}'\n" for p in pedacos), encoding="utf-8")
@@ -203,6 +219,7 @@ def compor(oferta: Path, criativo: dict, estilo: str, narr: Path, meta: dict, sa
            pasta: Path, dur_total: float | None = None) -> None:
     cid = criativo["id"]
     layout = criativo.get("layout", "dividida")
+    movimento = criativo.get("movimento", True)
     dur = dur_total or (meta["duracao"] + 0.35)
     palavras = meta["palavras"]
     todas = listar_midias(oferta)
@@ -224,9 +241,9 @@ def compor(oferta: Path, criativo: dict, estilo: str, narr: Path, meta: dict, sa
         cima = _midias_do_criativo(oferta, criativo, "midias", embaralhadas[:meio] or embaralhadas)
         baixo = _midias_do_criativo(oferta, criativo, "midias_baixo", embaralhadas[meio:] or embaralhadas)
         t1 = trilha(cima, cortes, dur, LARGURA, META_ALTURA, pasta / "cima", _semente(cid, "cima"),
-                    embaralhar=not criativo.get("midias"))
+                    embaralhar=not criativo.get("midias"), movimento=movimento)
         t2 = trilha(baixo, cortes, dur, LARGURA, META_ALTURA, pasta / "baixo", _semente(cid, "baixo"),
-                    embaralhar=not criativo.get("midias_baixo"))
+                    embaralhar=not criativo.get("midias_baixo"), movimento=movimento)
         base = pasta / "base.mp4"
         ffmpeg("-i", t1, "-i", t2, "-filter_complex",
                f"color=c=0xE11D2A:s={LARGURA}x{LINHA}:r={FPS}:d={dur:.3f}[l];[0:v][l][1:v]vstack=inputs=3,setsar=1[v]",
@@ -267,7 +284,7 @@ def compor(oferta: Path, criativo: dict, estilo: str, narr: Path, meta: dict, sa
                     seq.append(base_seq[i % len(base_seq)])
             midias, embaralhar = seq, False
         base = trilha(midias, cortes, dur, LARGURA, ALTURA, pasta / "cheia", _semente(cid, "cheia"),
-                      embaralhar=embaralhar, encaixe=criativo.get("encaixe", "corte"))
+                      embaralhar=embaralhar, encaixe=criativo.get("encaixe", "corte"), movimento=movimento)
         y_faixa = str(int(ALTURA * 0.14))
         y_leg = int(ALTURA * 0.66 - ALTURA_CANVAS_LEGENDA / 2)
 
@@ -275,6 +292,9 @@ def compor(oferta: Path, criativo: dict, estilo: str, narr: Path, meta: dict, sa
     entradas = ["-i", base, "-i", narr, "-f", "concat", "-safe", "0", "-i", leg]
     filtros = [f"[2:v]fps={FPS},format=rgba[leg]"]
     atual, idx = "[0:v]", 3
+    if criativo.get("acabamento", True):
+        filtros.append(f"[0:v]{ACABAMENTO}[vbase]")
+        atual = "[vbase]"
 
     # fechamento: imagem/vídeo do produto em tela cheia nos últimos segundos (fundo desfocado + centro inteiro)
     t_fech = None
@@ -371,15 +391,21 @@ def compor(oferta: Path, criativo: dict, estilo: str, narr: Path, meta: dict, sa
         atual, idx = f"[vt{n}]", idx + 1
     filtros.append(f"{atual}[leg]overlay=0:{y_leg}:eof_action=pass,format=yuv420p[v]")
 
-    # áudio: narração + whoosh nos cortes + pop no início + música opcional
-    mix = ["[1:a]aresample=44100,volume=1.0[narr]"]
+    # áudio: voz como veio (a voz neural já sai tratada — compressor/EQ/loudnorm dinâmico em cima deixavam a
+    # fala "espremida/travada") + whoosh só nos cortes que marcam mudança de assunto + pop no início + música
+    # que abaixa sozinha quando a voz fala. O volume final (-14 LUFS) é ajustado depois, com ganho fixo
+    # (_normalizar_volume), sem mexer na dinâmica da fala.
+    musicas = sorted(efeitos.glob("musica*.mp3")) if (efeitos := oferta / "06_efeitos").is_dir() else []
+    tem_musica = bool(musicas) and criativo.get("musica", True)
+    mix = ["[1:a]aresample=44100,highpass=f=60" + (",asplit=2[narr][sc]" if tem_musica else "[narr]")]
     rotulos = ["[narr]"]
-    efeitos = oferta / "06_efeitos"
     if criativo.get("sfx", True) and (efeitos / "whoosh.mp3").exists():
-        cortes_sfx = [c for c in cortes[1:] if c < dur - 0.3]
+        # whoosh em todo corte cansa e soa amador; fica só no fim do gancho e nos textos ancorados (lista etc.)
+        marcos = [c for c in cortes[1:] if c < dur - 0.3 and any(abs(c - f) < 0.05 for f in forcados)]
+        cortes_sfx = marcos if not criativo.get("sfx_todos_cortes") else [c for c in cortes[1:] if c < dur - 0.3]
         if cortes_sfx:
             entradas += ["-i", efeitos / "whoosh.mp3"]
-            mix.append(f"[{idx}:a]volume=0.32,asplit={len(cortes_sfx)}" + "".join(f"[w{i}]" for i in range(len(cortes_sfx))))
+            mix.append(f"[{idx}:a]volume=0.22,asplit={len(cortes_sfx)}" + "".join(f"[w{i}]" for i in range(len(cortes_sfx))))
             for i, c in enumerate(cortes_sfx):
                 ms = max(int((c - 0.22) * 1000), 0)
                 mix.append(f"[w{i}]adelay={ms}|{ms}[wd{i}]")
@@ -387,22 +413,44 @@ def compor(oferta: Path, criativo: dict, estilo: str, narr: Path, meta: dict, sa
             idx += 1
         if (efeitos / "pop.mp3").exists():
             entradas += ["-i", efeitos / "pop.mp3"]
-            mix.append(f"[{idx}:a]volume=0.5[pop]")
+            mix.append(f"[{idx}:a]volume=0.4[pop]")
             rotulos.append("[pop]")
             idx += 1
-    musicas = sorted(efeitos.glob("musica*.mp3")) if efeitos.is_dir() else []
-    if musicas and criativo.get("musica", True):
+    if tem_musica:
         m = musicas[_semente(cid) % len(musicas)]
         entradas += ["-stream_loop", "-1", "-i", m]
-        mix.append(f"[{idx}:a]volume={float(criativo.get('volume_musica', 0.10))},atrim=0:{dur:.3f}[mus]")
+        # volume de base mais alto que antes (0.10) porque agora a trilha "abaixa" sob a voz (ducking)
+        mix.append(f"[{idx}:a]aresample=44100,volume={float(criativo.get('volume_musica', 0.16))},"
+                   f"atrim=0:{dur:.3f}[musb];"
+                   "[musb][sc]sidechaincompress=threshold=0.04:ratio=6:attack=25:release=400[mus]")
         rotulos.append("[mus]")
         idx += 1
     mix.append("".join(rotulos) + f"amix=inputs={len(rotulos)}:normalize=0:duration=first,"
                f"apad,atrim=0:{dur:.3f},alimiter=limit=0.95[a]")
 
     ffmpeg(*entradas, "-filter_complex", ";".join(filtros + mix), "-map", "[v]", "-map", "[a]",
-           "-t", f"{dur:.3f}", "-r", str(FPS), "-c:v", "libx264", "-preset", "medium", "-crf", "20",
-           "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-movflags", "+faststart", saida)
+           "-t", f"{dur:.3f}", "-r", str(FPS), *X264_FINAL,
+           "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-movflags", "+faststart", saida)
+
+
+ALVO_LUFS = -14.0   # volume padrão de Reels/TikTok (antes saía entre -19 e -23 e soava baixo no feed)
+
+
+def _normalizar_volume(arquivo: Path, alvo: float = ALVO_LUFS) -> None:
+    """Leva o áudio ao alvo com ganho FIXO (mede, depois aplica): a fala fica mais alta sem perder a dinâmica.
+    O limitador só segura os picos que passariam de -1 dB. O vídeo é copiado, sem recomprimir."""
+    atual = _lufs(arquivo)
+    if atual is None:
+        return
+    ganho = max(min(alvo - atual, 12.0), -10.0)
+    if abs(ganho) < 0.3:
+        return
+    tmp = arquivo.with_name(arquivo.stem + "_vol" + arquivo.suffix)
+    ffmpeg("-i", arquivo, "-map", "0:v", "-map", "0:a", "-c:v", "copy",
+           "-af", f"volume={ganho:.2f}dB,alimiter=limit=0.84:attack=3:release=120:level=false",
+           "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-movflags", "+faststart", tmp)
+    tmp.replace(arquivo)
+    log(f"{arquivo.stem}: volume {atual:.1f} → {alvo:.0f} LUFS ({ganho:+.1f} dB)")
 
 
 def _lufs(arquivo: Path) -> float | None:
@@ -427,7 +475,8 @@ def _normalizar_base(src: Path, inicio: float, destino: Path) -> None:
                "-vf", vf, "-shortest", *X264, "-c:a", "aac", "-b:a", "160k", destino)
 
 
-def montar_criativo(oferta: Path, criativo: dict, estilo: str, ajustes: dict, narrar: bool) -> Path:
+def montar_criativo(oferta: Path, criativo: dict, estilo: str, ajustes: dict, narrar: bool,
+                    pasta_saida: str = "01_prontos") -> Path:
     cid = criativo["id"]
     pasta = oferta / "_work" / cid
     if pasta.exists():
@@ -440,11 +489,13 @@ def montar_criativo(oferta: Path, criativo: dict, estilo: str, ajustes: dict, na
     else:
         meta = ler_json(meta_path)
     narr = oferta / "05_audios" / f"{cid}.mp3"
-    saida = oferta / "01_prontos" / f"{cid}.mp4"
+    saida = oferta / pasta_saida / f"{cid}.mp4"
+    saida.parent.mkdir(parents=True, exist_ok=True)
 
     base = criativo.get("base")
     if not base:
         compor(oferta, criativo, estilo, narr, meta, saida, pasta)
+        _normalizar_volume(saida)
     else:
         # Variação de validado: hook novo narrado + body original do criativo que já vende.
         video = resolver(oferta, base["video"])
@@ -462,8 +513,7 @@ def montar_criativo(oferta: Path, criativo: dict, estilo: str, ajustes: dict, na
         ffmpeg("-i", parte_a, "-i", parte_b, "-filter_complex",
                f"[0:a]volume={ganho:.2f}dB,alimiter=limit=0.95[a0];"
                "[0:v][a0][1:v][1:a]concat=n=2:v=1:a=1[v][a]", "-map", "[v]", "-map", "[a]",
-               "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
-               "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", saida)
+               *X264_FINAL, "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", saida)
     log(f"{cid}: pronto → {saida} ({duracao(saida):.1f}s)")
     return saida
 
@@ -474,6 +524,8 @@ def main() -> None:
     ap.add_argument("--ids")
     ap.add_argument("--sem-narrar", action="store_true", help="não gerar narração; exige 05_audios/<id>.palavras.json")
     ap.add_argument("--manter-work", action="store_true")
+    ap.add_argument("--saida", default="01_prontos",
+                    help="pasta de saída dentro da oferta (ex.: _work/teste para não sobrescrever os prontos)")
     a = ap.parse_args()
     caminho = Path(a.lote)
     lote = ler_json(caminho)
@@ -489,7 +541,8 @@ def main() -> None:
         if estilo == "variar":
             estilo = "caixa_roxa" if i % 2 == 0 else "palavra_amarela"
         try:
-            saida = montar_criativo(oferta, criativo, estilo, ajustes, narrar=not a.sem_narrar)
+            saida = montar_criativo(oferta, criativo, estilo, ajustes, narrar=not a.sem_narrar,
+                                    pasta_saida=a.saida)
             feitos.append((criativo, estilo, saida))
             if not a.manter_work:
                 shutil.rmtree(oferta / "_work" / criativo["id"], ignore_errors=True)
@@ -497,7 +550,7 @@ def main() -> None:
             log(f"{criativo['id']}: FALHOU — {erro}")
             falhas.append(criativo["id"])
 
-    resumo = oferta / "01_prontos" / f"{caminho.stem}_resumo.csv"
+    resumo = oferta / a.saida / f"{caminho.stem}_resumo.csv"
     novo = not resumo.exists()
     with open(resumo, "a", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f, delimiter=";")
@@ -507,7 +560,7 @@ def main() -> None:
             w.writerow([criativo["id"], lote.get("modo", ""), criativo.get("angulo", ""), criativo.get("layout", "dividida"),
                         estilo, criativo.get("hook", ""), f"{duracao(saida):.1f}", saida.name])
     print(f"Prontos: {len(feitos)} | falhas: {len(falhas)} {falhas if falhas else ''}")
-    print(f"Pasta: {oferta / '01_prontos'}")
+    print(f"Pasta: {oferta / a.saida}")
     if falhas:
         raise SystemExit(1)
 

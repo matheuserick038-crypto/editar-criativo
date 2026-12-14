@@ -33,9 +33,12 @@ EXT_VIDEO = {".mp4", ".mov", ".m4v", ".webm", ".mkv", ".avi"}
 EXT_IMAGEM = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 EXT_AUDIO = {".mp3", ".wav", ".m4a", ".aac", ".ogg"}
 
+FONTES_DIR = KIT_DIR / "fontes"   # Poppins (SIL OFL, uso comercial livre)
 FONTES = {
-    "legenda": [r"C:\Windows\Fonts\seguibl.ttf", r"C:\Windows\Fonts\ariblk.ttf", r"C:\Windows\Fonts\arialbd.ttf"],
-    "gancho": [r"C:\Windows\Fonts\seguibl.ttf", r"C:\Windows\Fonts\ariblk.ttf", r"C:\Windows\Fonts\arialbd.ttf"],
+    "legenda": [str(FONTES_DIR / "Poppins-ExtraBold.ttf"), r"C:\Windows\Fonts\seguibl.ttf",
+                r"C:\Windows\Fonts\ariblk.ttf", r"C:\Windows\Fonts\arialbd.ttf"],
+    "gancho": [str(FONTES_DIR / "Poppins-Bold.ttf"), r"C:\Windows\Fonts\seguibl.ttf",
+               r"C:\Windows\Fonts\ariblk.ttf", r"C:\Windows\Fonts\arialbd.ttf"],
 }
 
 
