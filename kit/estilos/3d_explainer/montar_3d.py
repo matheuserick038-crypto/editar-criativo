@@ -224,17 +224,17 @@ class Recursos:
     def __init__(self):
         self.bg_noite = fundo_desfocado("bg_sala_noite")
         self.bg_noite2 = fundo_desfocado("bg_sala_noite", raio=20, escurecer=0.62)
-        self.bg_dia = fundo_desfocado("bg_sala_dia", escurecer=0.72, calor=(1.0, 0.98, 0.95))
+        self.bg_dia = fundo_desfocado("bg2_sala_dia_1", escurecer=0.72, calor=(1.0, 0.98, 0.95))
         self.p_lista = por_altura(carregar("p_lista"), 1260)
         self.p_lista_caps = por_altura(carregar("p_lista"), 900)
-        self.p_abaixada = por_altura(carregar("p_abaixada"), 1000)
+        self.p_abaixada = por_altura(carregar("p2_abaixada_1"), 940)
         self.p_alongando = por_altura(carregar("p_alongando2"), 1380)
         self.p_celular = por_altura(carregar("p_celular2"), 1260)
-        self.o_presente = por_largura(carregar("o_presente2"), 600)
-        self.o_presente_p = por_largura(carregar("o_presente2"), 380)
+        self.o_presente = por_largura(carregar("o_presente3"), 560)
+        self.o_presente_p = por_largura(carregar("o_presente3"), 360)
         self.o_ampulheta = por_altura(carregar("o_ampulheta"), 760)
-        self.o_panetone = por_altura(carregar("o_panetone"), 1020)
-        self.o_escudo = por_largura(carregar("o_escudo_ok"), 500)
+        self.o_panetone = por_altura(carregar("o_panetone2"), 500)
+        self.o_escudo = por_largura(carregar("o_escudo2"), 500)
         capa = Image.open(OFERTA / "04_imagens" / "capa_a01.png").convert("RGBA").crop((175, 670, 905, 1760))
         capa = por_altura(capa, 800)
         capa.putalpha(rret(capa.width, capa.height, 36, BRANCO).getchannel("A"))
@@ -346,7 +346,7 @@ def b2(base, t, t0, t1):  # só percebe no Natal
 
 def b3(base, t, t0, t1):  # abaixa e precisa do sofá
     tl = t - t0
-    x, y, sp = cena_profundidade(base, R.bg_noite2, R.p_abaixada, tl, t1 - t0, 600, 1390, pan=(-40, 40),
+    x, y, sp = cena_profundidade(base, R.bg_noite2, R.p_abaixada, tl, t1 - t0, 790, 1400, pan=(-40, 40),
                                  deriva=-14, zoom=0.03, chao=True)
     if t >= 9.1:  # brilho vermelho na lombar, no tempo de "precisa"
         p = ease(prog(t, 9.1, 0.4))
@@ -453,7 +453,7 @@ def b10_panetone(base, t, t0, t1):  # 12x de 6,92 — menos que um panetone
     ang = 3 * math.sin(2 * math.pi * t / 4.5)
     sp = R.o_panetone.rotate(ang, resample=Image.BICUBIC, expand=True)
     sp = escala(sp, 1.0 + 0.05 * k)
-    colar(base, sp, 215 - sp.width / 2 - 40 * k, 1030 - sp.height / 2)
+    colar(base, sp, 280 - sp.width / 2 - 40 * k, 900 - sp.height / 2)
     palavra_pequena(base, "são", 610, 380, t, 37.72, 54, BRANCO)
     palavra_grande(base, "12x", 600, 430, t, 38.01, 200, OURO)
     palavra_grande(base, "R$ 6,92", 600, 660, t, 39.02, 108, BRANCO)
@@ -483,7 +483,7 @@ def b12(base, t, t0, t1):  # CTA: começa o ano novo já se mexendo
     pilula(base, "Toque em Saiba mais", 540, 1295, t, 47.99, 58, OURO, VERDE_ESC, ancora="center")
 
 
-GLOW_ABAIXADA = (0.86, 0.60)  # posição relativa da lombar no recorte (ajustada após ver a imagem)
+GLOW_ABAIXADA = (0.30, 0.64)  # posição relativa do joelho no recorte (ajustada após ver a imagem)
 
 CENAS = [  # início, cena  (cada troca é corte seco de fundo + whoosh)
     (0.00, b1), (4.10, b2), (6.40, b3), (10.95, b4), (12.50, b5), (17.35, b6), (24.45, b7),
@@ -586,29 +586,49 @@ def quadro(t):
     return base.convert("RGB")
 
 
+# Efeitos e trilha SÓ de bancos (Pixabay, licença de uso comercial, trilha sem Content ID).
+# Regra do usuário: nunca usar efeito gerado por nós. Créditos em _biblioteca/audio_bancos/creditos.csv
+BANCO = Path.home() / "Documents" / "Ofertas" / "_biblioteca" / "audio_bancos"
+# arquivo -> instante do pico dentro do arquivo (medido com analisar.py), para o pico cair no tempo certo
+PICO = {"whoosh_motion": 0.34, "whoosh_effect_1s": 0.36, "impacto_piano": 0.51, "impacto_boom_05": 0.18,
+        "pop_bubble_06": 0.12, "tecla_curta": 0.08, "chime_festivo": 0.38, "twinkle_magico": 0.71}
+TRILHA = BANCO / "musica" / "christmas_eve_penguin.mp3"   # "Christmas Eve" — penguinmusic (Pixabay)
+TRILHA_INICIO = 2.41   # a batida forte da trilha (15,0 s) cai em "Muitas vezes não é a idade" (12,59 s)
+# volume da trilha por trecho: a introdução da faixa é baixa (sobe), o miolo fica por baixo da voz e
+# cresce na oferta e no CTA (42 s em diante) para fechar com emoção
+TRILHA_VOLUME = "if(lt(t,12.4),0.5,if(lt(t,42),0.15,0.15+0.09*min((t-42)/6,1)))"
+
+
 def eventos_sfx():
-    ev = [(c[0], "whoosh.mp3", 0.30) for c in CENAS[1:]]
-    for t_, arq, v in [
-        (3.16, "impacto.mp3", 0.28), (5.69, "pop.mp3", 0.4), (9.66, "pop.mp3", 0.45), (11.12, "click.mp3", 0.35),
-        (11.42, "pop.mp3", 0.4), (13.86, "pop.mp3", 0.35), (15.73, "pop.mp3", 0.35), (16.21, "pop.mp3", 0.45),
-        (17.52, "impacto.mp3", 0.25), (21.58, "pop.mp3", 0.45), (22.53, "pop.mp3", 0.45), (23.49, "pop.mp3", 0.45),
-        (25.75, "click.mp3", 0.4), (26.44, "click.mp3", 0.4), (27.17, "click.mp3", 0.4), (28.42, "pop.mp3", 0.45),
-        (32.85, "pop.mp3", 0.4), (34.39, "pop.mp3", 0.45), (36.87, "impacto.mp3", 0.25), (38.01, "ding.mp3", 0.35),
-        (40.67, "pop.mp3", 0.45), (42.93, "pop.mp3", 0.45), (44.16, "pop.mp3", 0.45), (47.99, "pop.mp3", 0.45),
-        (49.49, "ding.mp3", 0.3),
-    ]:
-        ev.append((t_, arq, v))
-    return ev
+    ev = []
+    for t_c, _ in CENAS[1:]:  # troca de fundo = whoosh; as duas trocas grandes (fim do gancho, CTA) mais abertas
+        ev.append((t_c, "whoosh_effect_1s" if t_c in (4.10, 47.90) else "whoosh_motion", 0.25 if t_c in (4.10, 47.90) else 0.3))
+    for t_ in (5.69, 9.66, 11.42, 13.86, 15.73, 16.21, 21.58, 22.53, 23.49, 28.42, 30.34, 32.85, 34.39,
+               40.67, 42.93, 44.16, 47.99):
+        ev.append((t_, "pop_bubble_06", 0.3))
+    for t_ in (11.12, 25.75, 26.44, 27.17):
+        ev.append((t_, "tecla_curta", 0.3))
+    ev += [(3.16, "impacto_piano", 0.16), (17.52, "impacto_boom_05", 0.2), (36.87, "impacto_boom_05", 0.18),
+           (38.01, "chime_festivo", 0.15), (49.49, "twinkle_magico", 1.0)]
+    return [(max(0.0, t_ - PICO[a]), BANCO / "sfx" / f"{a}.mp3", v) for t_, a, v in ev]
 
 
 def mixar_audio(destino: Path):
     ev = eventos_sfx()
-    cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(AUDIO)]
+    cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(AUDIO), "-i", str(TRILHA)]
     for _, arq, _ in ev:
-        cmd += ["-i", str(SFX / arq)]
-    filtros, nomes = [], ["[v0]"]
-    filtros.append("[0:a]aresample=44100,apad=whole_dur=%.2f[v0]" % DUR)
-    for n, (t_, _, vol) in enumerate(ev, start=1):
+        cmd += ["-i", str(arq)]
+    filtros = [
+        "[0:a]aresample=44100,apad=whole_dur=%.2f,asplit=2[v0][vchave]" % DUR,
+        # trilha: entra suave, abaixa sozinha quando a voz fala (ducking) e sai em fade no fim
+        f"[1:a]aresample=44100,atrim=start={TRILHA_INICIO},asetpts=PTS-STARTPTS,volume='{TRILHA_VOLUME}':eval=frame,"
+        f"afade=t=in:d=0.8,afade=t=out:st={DUR - 1.8}:d=1.8,atrim=end={DUR}[mus]",
+        "[vchave]aformat=channel_layouts=stereo[vk]",
+        "[mus]aformat=channel_layouts=stereo[mus2]",
+        "[mus2][vk]sidechaincompress=threshold=0.035:ratio=5:attack=40:release=450:makeup=1[musd]",
+    ]
+    nomes = ["[v0]", "[musd]"]
+    for n, (t_, _, vol) in enumerate(ev, start=2):
         ms = int(t_ * 1000)
         filtros.append(f"[{n}:a]aresample=44100,volume={vol},adelay={ms}|{ms}[s{n}]")
         nomes.append(f"[s{n}]")
@@ -623,7 +643,7 @@ def mixar_audio(destino: Path):
     pico = float(med.rsplit("Peak:", 1)[1].split("dBFS")[0])
     ganho = min(-14.0 - integ, -1.0 - pico + 3.0)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(destino.with_suffix(".bruto.wav")), "-af",
-                    f"volume={ganho:.2f}dB,alimiter=limit=0.89:attack=1:release=40:level=false",
+                    f"volume={ganho:.2f}dB,alimiter=limit=0.84:attack=1:release=40:level=false",
                     "-c:a", "pcm_s16le", str(destino)], check=True)
     print(f"áudio: {integ:.1f} LUFS, pico {pico:.1f} dBFS, ganho {ganho:+.1f} dB", flush=True)
 
@@ -640,6 +660,8 @@ def main():
     ate = float(ARGS[ARGS.index("--ate") + 1]) if "--ate" in ARGS else DUR
     wav = WORK / "n01_mix.wav"
     mixar_audio(wav)
+    if "--so-audio" in ARGS:
+        return
     SAIDA.parent.mkdir(parents=True, exist_ok=True)
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
                             "-r", str(FPS), "-i", "-", "-i", str(wav), "-map", "0:v", "-map", "1:a",

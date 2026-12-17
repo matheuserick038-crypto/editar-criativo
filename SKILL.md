@@ -32,7 +32,7 @@ Cria (ou completa, sem apagar nada) a estrutura:
 | `03_apresentadora` | gravações de UGC / apresentadora |
 | `04_imagens` | fotos do produto, prints da página |
 | `05_audios` | narrações (`<id>.mp3` + `<id>.palavras.json`) |
-| `06_efeitos` | 9 efeitos sonoros do kit + `musica*.mp3` opcionais (trilha) |
+| `06_efeitos` | efeitos de banco (Pixabay, via `sons_banco.py`) + `musica_emocional.mp3` (troque por uma que combine) |
 | `07_roteiros` | lotes de roteiro `.json` |
 | `08_validados` | criativos que já vendem (base para modelagem/variação) |
 
@@ -291,9 +291,21 @@ da pessoa + pessoa recortada nítida, que anda menos. Legenda queimada numa caix
    apresentadora real, escreva **impessoal** ("tem gente que…"), nunca 1ª pessoa: voz de IA contando a
    "própria" história é depoimento inventado.
 2. **Imagens:** ComfyUI local + SDXL (`gerar_imagens_comfyui.py`), cerca de 4,5 min por imagem na Radeon 780M.
-   Gere em segundo plano. Pessoas "isolated on plain light gray seamless studio background", objetos
-   "isolated on pure white background". Para a mesma pessoa em todas as cenas, repita a descrição
-   (cabelo, roupa) em todos os prompts.
+   Gere em segundo plano, **2–3 sementes por imagem**. Pessoas "isolated on plain light gray seamless studio
+   background"; objetos em **"plain mid gray studio background"**, nunca fundo branco (no presente de Natal o
+   branco contaminou a caixa e o recorte apagou a tampa). Para a mesma pessoa em todas as cenas, use uma
+   descrição fixa e detalhada (idade, pele, cabelo, brinco) em todos os prompts; mesmo assim o SDXL base troca o
+   rosto, então escolha a semente mais parecida.
+   **Antes de montar, passe todas as imagens e recortes pelo agente `avaliador-imagens`**
+   (`~/.claude/agents/avaliador-imagens.md`): nota por critério (anatomia, objeto, coerência, acabamento,
+   recorte, uso em anúncio, continuidade), nota final = a menor, só entra o que tirar 8+. O usuário reprovou o
+   presente da 1ª versão; o agente achou mais 6 com defeito (mão fundida, panetone que era bolo, escudo borrado).
+   - O SDXL base ignora pose específica (braços acima da cabeça, ajoelhada): de 3 sementes, às vezes nenhuma
+     obedece. Escolha a que serve à fala e ajuste o texto/cena, em vez de insistir.
+   - **Objeto simples (presente, caixa, ícone) sai melhor desenhado em código** do que no SDXL: veja
+     `estilos/3d_explainer/presente_3d.py` (caixa 3/4 com degradê, fita, laço com volume, sombra; PNG já recortado).
+   - Escudo/selo: gere o escudo **vazio** e desenhe o ✓ branco com sombra por cima (nunca peça o símbolo ao SDXL).
+   - Migalhas e objetos soltos grudados no recorte: corte a base reta ou fique só com o maior componente.
 3. **Recorte:** `recortar.py` (rembg + isnet) num venv à parte, `Documents/Ofertas/_ferramentas/venv-recorte`.
    **Confira cada recorte numa prévia sobre a cor da cena antes de montar.** Erros que já aconteceram:
    - capa de produto escura vira "fundo" e some → use a capa num card arredondado, sem recorte;
@@ -304,3 +316,16 @@ da pessoa + pessoa recortada nítida, que anda menos. Legenda queimada numa caix
    num card no trecho que fala do conteúdo. Vídeo no card: `LeitorVideo` lê pelo ffmpeg.
 5. **Quadros antes do vídeo:** `montar_3d.py <oferta> --quadros 3.9,10.8,…` gera JPGs. Faça uma folha e
    corrija sobreposições antes de renderizar. 52 s levam cerca de 3 min. O áudio sai a -14 LUFS com ganho fixo.
+   `--so-audio` refaz só a mixagem (segundos), para acertar volumes antes do render.
+6. **Efeitos e trilha só de banco (regra do usuário, dez/2026):** nunca use efeito sonoro gerado por nós
+   (os sintéticos do antigo `gerar_sfx.py` soavam artificiais; ele foi removido). Whoosh, pop, tecla, chime e impacto vêm do Pixabay (ou Mixkit), e todo
+   criativo leva **trilha emocional** do começo ao fim. Biblioteca em `Documents/Ofertas/_biblioteca/audio_bancos/`
+   (`baixar.ps1` baixa, `analisar.py` mede duração/pico/energia para escolher sem ouvir, `creditos.csv`).
+   - Busca: a página `pixabay.com/sound-effects/search/<termo>/` e `/music/search/<termo>/` tem um
+     `application/ld+json` com nome, duração e `contentUrl` (mp3 direto). Na página da música, o mesmo JSON diz
+     **"Content ID Registered"**: use só trilha **sem** Content ID, senão o anúncio/vídeo leva reivindicação.
+   - Alinhe cada efeito pelo **pico** (instante medido com `analisar.py`), não pelo início do arquivo.
+   - Trilha: escolha uma que cresce; corte o início para a batida forte cair na virada do roteiro, deixe o miolo
+     ~10 dB abaixo da voz (ducking com `sidechaincompress`) e suba nos últimos 10 s (oferta + CTA), com fade.
+   - Efeito de banco vem com volume muito diferente entre si: confira os níveis separados (voz × trilha × efeitos
+     por janela de 2 s). Efeito no máximo ~6 dB abaixo da voz; tecla e pop têm pico alto, use 0,3.

@@ -35,7 +35,7 @@ Os GIFs mostram os primeiros segundos, sem som. Os vídeos completos têm de 15 
 | `03_apresentadora` | gravações de UGC / apresentadora |
 | `04_imagens` | fotos, capa do produto, prints da página |
 | `05_audios` | narrações + tempo de cada palavra |
-| `06_efeitos` | 9 efeitos sonoros gerados pelo kit + trilhas opcionais (`musica*.mp3`) |
+| `06_efeitos` | efeitos sonoros de banco (Pixabay) + trilha emocional (`musica*.mp3`, sem Content ID) |
 | `07_roteiros` | os lotes de roteiro (`.json`) |
 | `08_validados` | criativos que já vendem, usados como referência |
 
@@ -152,7 +152,7 @@ Todos os campos estão documentados no [SKILL.md](SKILL.md).
 | `narrar.py` | gera as narrações com o tempo de cada palavra |
 | `transcrever.py` | transcreve áudio próprio com Whisper local |
 | `montar.py` | monta e exporta os vídeos |
-| `gerar_sfx.py` | gera os efeitos sonoros |
+| `sons_banco.py` | baixa efeitos e trilha do Pixabay (nunca efeito sintético) e troca os antigos nas ofertas |
 
 ---
 
