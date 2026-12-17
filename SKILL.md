@@ -273,3 +273,34 @@ Extraia 1 quadro de 2–3 criativos e veja com Read:
 `ffmpeg -ss 1.5 -i "01_prontos/c01.mp4" -frames:v 1 "_work/check_c01.jpg"`
 Confira: faixa de gancho legível, legenda sincronizada e dentro da tela, cortes sem tela preta.
 Entregue: pasta `01_prontos`, quantidade, e o CSV para nomear os anúncios no Gerenciador.
+
+## 8. Estilo "3D explainer" (cards + recorte com profundidade, sem apresentadora)
+
+Quando o usuário pedir esse estilo (referência: Edita Club "3D explainer"), ou pedir imagens "separadas do
+fundo" com "desfoque no fundo para dar profundidade", o `montar.py` não serve. Use
+`kit/estilos/3d_explainer/`. É o criativo n01 de Natal do 117 Exercícios BR (dez/2026): copie
+`montar_3d.py` para `<oferta>/_work/<nome>/` e troque as cenas, os textos e os tempos.
+
+Como o estilo funciona: fundo branco ↔ uma cor principal, trocando a cada ideia (corte seco + whoosh).
+Palavra pequena sobe, palavra grande escala 0,9 → 1 no tempo exato da palavra falada, pílula cresce da
+esquerda e o texto é digitado. Card alto com trilhos e objeto 3D saindo pela borda, sempre em movimento
+(nunca PNG parado). Cena de profundidade = fundo gerado desfocado, que anda mais, + palavra grande ATRÁS
+da pessoa + pessoa recortada nítida, que anda menos. Legenda queimada numa caixa da cor escura.
+
+1. **Narração:** um lote com 1 criativo e `narrar.py` (voz Thalita é a mais natural sem ElevenLabs). Sem
+   apresentadora real, escreva **impessoal** ("tem gente que…"), nunca 1ª pessoa: voz de IA contando a
+   "própria" história é depoimento inventado.
+2. **Imagens:** ComfyUI local + SDXL (`gerar_imagens_comfyui.py`), cerca de 4,5 min por imagem na Radeon 780M.
+   Gere em segundo plano. Pessoas "isolated on plain light gray seamless studio background", objetos
+   "isolated on pure white background". Para a mesma pessoa em todas as cenas, repita a descrição
+   (cabelo, roupa) em todos os prompts.
+3. **Recorte:** `recortar.py` (rembg + isnet) num venv à parte, `Documents/Ofertas/_ferramentas/venv-recorte`.
+   **Confira cada recorte numa prévia sobre a cor da cena antes de montar.** Erros que já aconteceram:
+   - capa de produto escura vira "fundo" e some → use a capa num card arredondado, sem recorte;
+   - objeto com miolo branco (escudo) fica oco → preencha os buracos com floodfill a partir da borda;
+   - o SDXL inventa símbolo errado (saiu um **X** no escudo da garantia) → pinte por cima e desenhe o ✓;
+   - pose que não obedeceu ao prompt (mãos na cintura em vez de alongar) → gere de novo com outra semente.
+4. **Prova real > banco:** se a oferta tem gravação da área de membros (`02_brutos/area_*.mp4`), ela entra
+   num card no trecho que fala do conteúdo. Vídeo no card: `LeitorVideo` lê pelo ffmpeg.
+5. **Quadros antes do vídeo:** `montar_3d.py <oferta> --quadros 3.9,10.8,…` gera JPGs. Faça uma folha e
+   corrija sobreposições antes de renderizar. 52 s levam cerca de 3 min. O áudio sai a -14 LUFS com ganho fixo.
