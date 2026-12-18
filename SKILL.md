@@ -358,5 +358,12 @@ Quando o usuário pedir VSL (vídeo longo para a página de vendas), use `kit/es
 4. **Trilha em duas partes, só de banco e sem Content ID:** reflexiva no problema, esperançosa da apresentação do
    produto até o CTA, com o pico da 2ª caindo na oferta; ducking sob a voz (~10 dB abaixo), efeitos baixos (whoosh só
    nas trocas de card, pop nas pílulas). `--so-audio` mede antes do render.
-5. `--quadros t1,t2,…` antes do render (o render de 4 min leva ~15–20 min). Legenda: branca com contorno no escuro,
+5. **Voz de VSL: `pt-BR-FranciscaNeural` a -6% (≈ 4 min para 664 palavras), nunca a Thalita *Multilingual*.**
+   Em texto longo a Thalita escorrega para sotaque de outro idioma em alguns trechos e o usuário reprovou
+   ("tem partes em outro idioma"). A Francisca é só pt-BR.
+   Trocou a voz? Não remarque os tempos à mão: `R(t)` em `montar_vsl.py` leva cada tempo da narração base
+   (`PALAVRAS_BASE`) para a nova, palavra por palavra (o texto tem de ser o mesmo).
+6. **Sem esqueleto, anatomia 3D ou pessoa em CGI no b-roll** (o usuário mandou tirar). Filtre tags `3d`, `skeleton`,
+   `anatomy`, `cgi`, `render`, `ai generated` e confira a folha de miniaturas antes de usar.
+7. `--quadros t1,t2,…` antes do render (o render de 4 min leva ~15–20 min). Legenda: branca com contorno no escuro,
    verde-escura sem contorno nos cards claros (contorno em fundo claro deixa as palavras grudadas).

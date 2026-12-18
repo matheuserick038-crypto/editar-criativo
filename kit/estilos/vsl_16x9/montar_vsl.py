@@ -25,12 +25,33 @@ BR = OFERTA / "02_brutos"
 WORK = OFERTA / "_work" / "vsl"
 FONTES = Path.home() / ".claude/skills/editar-criativo/kit/fontes"
 BANCO = Path.home() / "Documents" / "Ofertas" / "_biblioteca" / "audio_bancos"
-AUDIO = OFERTA / "05_audios" / "vsl01.mp3"
-PALAVRAS = OFERTA / "05_audios" / "vsl01.palavras.json"
+AUDIO = OFERTA / "05_audios" / "vsl02.mp3"            # Francisca: só pt-BR (a Thalita multilíngue escorregava p/ sotaque)
+PALAVRAS = OFERTA / "05_audios" / "vsl02.palavras.json"
+PALAVRAS_BASE = OFERTA / "05_audios" / "vsl01.palavras.json"  # os tempos dos planos foram marcados nesta narração
 CAPA = OFERTA / "04_imagens" / "capa_a01.png"
 ESCUDO = OFERTA / "04_imagens" / "natal3d" / "recortes" / "o_escudo2.png"
-SAIDA = OFERTA / "01_prontos" / "vsl01_117_exercicios_16x9.mp4"
-DUR = 244.9
+SAIDA = OFERTA / "01_prontos" / "vsl02_117_exercicios_16x9.mp4"
+
+
+def _palavras(arq):
+    d = json.loads(arq.read_text(encoding="utf-8"))
+    return d["palavras"] if isinstance(d, dict) else d
+
+
+_BASE, _NOVA = _palavras(PALAVRAS_BASE), _palavras(PALAVRAS)
+assert len(_BASE) == len(_NOVA), "as duas narrações precisam ter o mesmo texto"
+_XS = np.array([0.0] + [w["ini"] for w in _BASE] + [_BASE[-1]["fim"]])
+_YS = np.array([0.0] + [w["ini"] for w in _NOVA] + [_NOVA[-1]["fim"]])
+
+
+def R(t):
+    """leva um tempo marcado na narração base para a narração atual (mesma palavra, novo instante)."""
+    if t >= _XS[-1]:
+        return float(_YS[-1] + (t - _XS[-1]))
+    return float(np.interp(t, _XS, _YS))
+
+
+DUR = _NOVA[-1]["fim"] + 1.0
 
 VERDE = (14, 77, 58)
 VERDE_ESC = (8, 46, 35)
@@ -100,6 +121,7 @@ def texto_spr(txt, peso, tam, cor, sombra=True):
 # elementos de texto: cada um é (função, kwargs); a função recebe (base, t)
 def G(txt, t0, x, y, tam, cor=BRANCO, ancora="left", sombra=True, peso="Black"):
     """palavra grande: escala 0,9 -> 1 no tempo da palavra."""
+    t0 = R(t0)
     def f(base, t):
         if t < t0:
             return
@@ -114,6 +136,7 @@ def G(txt, t0, x, y, tam, cor=BRANCO, ancora="left", sombra=True, peso="Black"):
 
 def Pq(txt, t0, x, y, tam, cor=BRANCO, ancora="left", sombra=True, peso="Bold"):
     """palavra pequena: sobe e aparece."""
+    t0 = R(t0)
     def f(base, t):
         if t < t0:
             return
@@ -130,6 +153,7 @@ PILULAS = []  # tempos das pílulas, para o pop
 
 def Pl(txt, t0, x, y, tam=40, fundo=OURO, cor=VERDE_ESC, ancora="left"):
     """pílula cresce da esquerda e o texto é digitado."""
+    t0 = R(t0)
     PILULAS.append(t0)
     fnt = fonte("ExtraBold", tam)
     x0, y0, x1, y1 = fnt.getbbox(txt)
@@ -155,6 +179,7 @@ def Pl(txt, t0, x, y, tam=40, fundo=OURO, cor=VERDE_ESC, ancora="left"):
 
 
 def Riscar(t0, x0, x1, y, cor=VERMELHO, esp=10):
+    t0 = R(t0)
     def f(base, t):
         if t < t0:
             return
@@ -165,6 +190,7 @@ def Riscar(t0, x0, x1, y, cor=VERMELHO, esp=10):
 
 def Linha(t0, x, y, rotulo, valor, tam=50):
     """linha da oferta: rótulo à esquerda, valor dourado à direita, separador fino."""
+    t0 = R(t0)
     PILULAS.append(t0)
 
     def f(base, t):
@@ -182,6 +208,7 @@ def Linha(t0, x, y, rotulo, valor, tam=50):
 
 
 def Citacao(t0, linhas, x, y, tam=52):
+    t0 = R(t0)
     def f(base, t):
         if t < t0:
             return
@@ -297,8 +324,12 @@ def escudo():
 
 
 # ------------------------------------------------------------------ plano a plano
+BIB = Path.home() / "Documents" / "Ofertas" / "_biblioteca" / "videos"
+
+
 def B(n):
-    return BR / f"pixabay_video_{n}.mp4"
+    arq = BR / f"pixabay_video_{n}.mp4"
+    return arq if arq.exists() else BIB / f"pixabay_video_{n}.mp4"
 
 
 A = {k: BR / f"area_{k}.mp4" for k in ("inicio", "modulos", "lista_modulos", "exercicios", "aula", "aula_2")}
@@ -307,10 +338,10 @@ C = W / 2
 
 # (início, tipo, fonte, ss, elementos)   tipo: broll | cel | verde | claro | produto | escudo
 PLANOS = [
-    (0.0, "broll", B(304525), 2, [G("UM TESTE SIMPLES", 0.3, X, 640, 104)]),
+    (0.0, "broll", B(1059), 2.2, [G("UM TESTE SIMPLES", 0.3, X, 640, 104)]),
     (3.0, "broll", B(32937), 1, [Pq("de pé, pés juntos", 3.1, X, 560, 54), G("MÃOS NO CHÃO", 5.4, X, 630, 118),
                                  Pl("sem dobrar os joelhos", 6.9, X, 790)]),
-    (8.2, "broll", B(118021), 1, [Pq("pra muita gente…", 8.3, X, 560, 54), G("A MÃO NÃO PASSA", 9.5, X, 630, 96),
+    (8.2, "broll", B(51784), 10, [Pq("pra muita gente…", 8.3, X, 560, 54), G("A MÃO NÃO PASSA", 9.5, X, 630, 96),
                                   G("DA CANELA", 10.2, X, 740, 96, OURO), Pl("e a lombar reclama", 11.2, X, 880, 38,
                                                                            VERMELHO, BRANCO)]),
     (12.7, "verde", None, 0, [Pq("fica comigo nos próximos", 14.5, C, 330, 60, ancora="center"),
@@ -321,7 +352,7 @@ PLANOS = [
                                   Pl("e se apoiar na parede", 24.9, X, 790, 44, BRANCO, VERDE_ESC)]),
     (26.2, "broll", B(22597), 1, [Pl("levantar do sofá em 2 etapas", 26.3, X, 760, 44)]),
     (29.0, "broll", B(49421), 1, [Pl("subir a escada no corrimão", 29.1, X, 760, 44)]),
-    (31.7, "broll", B(304265), 1, [Pq("virar pra olhar pra trás", 31.8, X, 640, 58),
+    (31.7, "broll", B(8252), 2, [Pq("virar pra olhar pra trás", 31.8, X, 640, 58),
                                    Pl("e o pescoço trava", 34.9, X, 740, 44, VERMELHO, BRANCO)]),
     (36.4, "broll", B(28043), 0, [G("8 HORAS SENTADO", 36.9, X, 660, 110)]),
     (39.4, "broll", B(83875), 1, [Pq("e no fim do dia…", 38.5, X, 600, 58),
@@ -340,7 +371,7 @@ PLANOS = [
     (67.2, "claro", None, 0, [Pq("quem percebe isso costuma tentar", 67.3, C, 360, 60, VERDE, "center", False),
                               G("3 JEITOS", 69.5, C, 450, 200, VERDE, "center", False)]),
     (70.6, "broll", B(222279), 1, [Pl("1 · vídeo solto, sem ordem", 70.7, X, 760, 48)]),
-    (77.0, "broll", B(302326), 1, [Pl("2 · academia sem mobilidade", 77.2, X, 760, 48)]),
+    (77.0, "broll", B(39376), 1, [Pl("2 · academia sem mobilidade", 77.2, X, 760, 48)]),
     (81.3, "broll", B(1057), 1, [Pl("3 · parar tudo e esperar passar", 81.4, X, 760, 48)]),
     (84.5, "verde", None, 0, [Pq("o problema dos três é o mesmo", 84.6, C, 330, 60, ancora="center"),
                               G("FALTA UM CAMINHO", 86.6, C, 420, 150, OURO, "center"),
@@ -361,7 +392,7 @@ PLANOS = [
                                     Pl("ombro", 109.6, X, 760, 44, BRANCO, VERDE_ESC),
                                     Pl("quadril", 110.4, X + 230, 760, 44, BRANCO, VERDE_ESC),
                                     Pl("coluna", 111.3, X + 480, 760, 44, BRANCO, VERDE_ESC)]),
-    (113.0, "broll", B(134466), 1, [Pl("FASE 02", 113.2, X, 500, 42), G("ESTABILIDADE E CONTROLE", 114.3, X, 590, 88),
+    (113.0, "broll", B(445), 2, [Pl("FASE 02", 113.2, X, 500, 42), G("ESTABILIDADE E CONTROLE", 114.3, X, 590, 88),
                                     Pl("equilíbrio", 116.4, X, 760, 44, BRANCO, VERDE_ESC),
                                     Pl("postura", 117.4, X + 330, 760, 44, BRANCO, VERDE_ESC)]),
     (119.6, "broll", B(35009), 1, [Pl("FASE 03", 120.0, X, 500, 42), G("MOBILIDADE E DESEMPENHO", 121.0, X, 590, 88),
@@ -424,7 +455,8 @@ PLANOS = [
     (240.2, "cta", None, 0, [G("CLIQUE NO BOTÃO", 240.3, C, 300, 150, BRANCO, "center"),
                              G("ABAIXO DO VÍDEO", 241.1, C, 470, 150, OURO, "center")]),
 ]
-TROCAS_FORTES = [p[0] for p in PLANOS if p[1] not in ("broll",)] + [105.6]
+PLANOS = [(R(p[0]),) + tuple(p[1:]) for p in PLANOS]
+TROCAS_FORTES = [p[0] for p in PLANOS if p[1] not in ("broll",)] + [R(105.6)]
 
 
 def plano_em(t):
@@ -497,7 +529,7 @@ def quadro(t):
         colar(base, sh, 230 - 52, 200 - 52 + flut + 30)
         colar(base, e2, 230, 200 + flut)
     elif tipo == "cta":
-        seta(base, t, 241.6, C, 790)
+        seta(base, t, R(241.6), C, 790)
         aviso = texto_spr("Este material é informativo e não substitui acompanhamento profissional.", "Bold", 26,
                           CINZA, False)
         colar(base, aviso, C - aviso.width / 2, 1010)
@@ -601,14 +633,15 @@ PICO = {"whoosh_motion": 0.34, "whoosh_effect_1s": 0.36, "impacto_piano": 0.51, 
         "pop_bubble_06": 0.12, "chime_festivo": 0.38, "twinkle_magico": 0.71}
 TRILHA_A = BANCO / "musica" / "emotional_piano_atlas.mp3"   # problema: reflexiva (sem Content ID)
 TRILHA_B = BANCO / "musica" / "heavenly_grace.mp3"          # solução até o CTA: esperançosa (sem Content ID)
-VIRADA = 96.0
+VIRADA = R(96.0)
 
 
 def eventos_sfx():
     ev = [(t_, "whoosh_motion", 0.22) for t_ in TROCAS_FORTES if t_ > 1]
     ev += [(t_, "pop_bubble_06", 0.22) for t_ in sorted(set(PILULAS))]
-    ev += [(60.9, "impacto_piano", 0.16), (95.5, "impacto_piano", 0.16), (98.0, "impacto_boom_05", 0.14),
-           (207.9, "chime_festivo", 0.14), (219.8, "twinkle_magico", 0.9), (15.8, "impacto_boom_05", 0.12)]
+    ev += [(R(a), b, v) for a, b, v in [
+        (60.9, "impacto_piano", 0.16), (95.5, "impacto_piano", 0.16), (98.0, "impacto_boom_05", 0.14),
+        (207.9, "chime_festivo", 0.14), (219.8, "twinkle_magico", 0.9), (15.8, "impacto_boom_05", 0.12)]]
     return [(max(0.0, t_ - PICO[a]), BANCO / "sfx" / f"{a}.mp3", v) for t_, a, v in ev]
 
 
@@ -618,7 +651,7 @@ def mixar_audio(destino: Path):
     for _, arq, _ in ev:
         cmd += ["-i", str(arq)]
     va = "if(lt(t,92),0.20,0.20)"
-    vb = f"if(lt(t,200),0.15,0.15+0.08*min((t-200)/10,1))"
+    vb = f"if(lt(t,{R(200):.1f}),0.15,0.15+0.08*min((t-{R(200):.1f})/10,1))"
     filtros = [
         "[0:a]aresample=44100,apad=whole_dur=%.2f,asplit=2[v0][vk0]" % DUR,
         f"[1:a]aresample=44100,volume='{va}':eval=frame,afade=t=in:d=1.5,afade=t=out:st={VIRADA - 1.2}:d=2.4,"
