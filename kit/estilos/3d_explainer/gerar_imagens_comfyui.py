@@ -64,6 +64,53 @@ IMAGENS = {
 }
 
 
+# ---- rodada 2 (depois da avaliação do agente avaliador-imagens): mesma mulher em todas, objetos em fundo cinza
+M2 = ("52 year old brazilian woman, olive skin, brown eyes, chin-length wavy dark brown hair with a few gray "
+      "strands, side part, small gold hoop earrings, light natural makeup, realistic skin with fine wrinkles")
+CINZA = "plain mid gray studio background, soft studio lighting"
+NEG_P2 = NEG_PESSOA + ", fused fingers, six fingers, missing fingers, extra hands, mitten hands"
+R2 = {
+    "p2_abaixada": (832, 1216, [201, 202, 203],
+        f"full body photo of a {M2}, wearing a red knit sweater and blue jeans, kneeling on one knee on the floor, "
+        f"one hand pressing on her knee to stand up, other hand holding a small wrapped red gift, slight effort on "
+        f"her face, side view, entire body in frame including feet, {RECORTE}",
+        NEG_P2 + ", laughing, big smile, large box, cropped feet"),
+    "p2_alongando": (832, 1216, [211, 212, 213],
+        f"full body photo of a {M2}, wearing a loose lilac long sleeve t-shirt and gray leggings, barefoot, standing "
+        f"straight, both arms raised straight above her head with palms pressed together, gentle overhead stretch, "
+        f"eyes closed, soft smile, front view, whole body in frame from head to feet, {RECORTE}",
+        NEG_P2 + ", arms spread wide, waving, cheering, dancing, cut off hands, cropped feet, gray hair, white hair, muscular"),
+    "p2_celular": (832, 1216, [221, 222, 223],
+        f"waist up photo of a {M2}, wearing a red knit v-neck sweater, holding a smartphone in one hand in front of "
+        f"her chest, thumb on the screen, other arm relaxed down, looking at the phone screen with a warm smile, "
+        f"centered with space around her, {RECORTE}",
+        NEG_P2 + ", both hands on phone, tangled fingers, phone call, phone at ear, looking at camera"),
+    "o2_presente": (1024, 1024, [231, 232],
+        "3d render of a single red gift box, cube shape, glossy red wrapping paper, thin flat gold ribbon crossing the "
+        "top and down the sides, small neat gold bow on top center, three-quarter view from slightly above, small "
+        f"object centered with lots of empty space around, {CINZA}, soft shadow under the box, clean 3d icon, blender",
+        "white box, white paper, open box, cropped, cut off, close-up, multiple boxes, melted, liquid metal, chrome, "
+        "deformed ribbon, extra ribbons, big bow, text, watermark, logo, person, hands, blurry, lowres"),
+    "o2_panetone": (1024, 1024, [241, 242],
+        "product photo of a whole traditional italian panettone, tall dome shaped sweet bread in a brown paper baking "
+        "mold, golden brown domed top, raisins and candied fruit on the crust, uncut, standing alone, front view, "
+        f"entire object in frame with space around, {CINZA}, sharp focus",
+        "cake, frosting, icing, white cake, layered cake, cake stand, plate, slice, sliced, cut, ribbon, bow, "
+        "christmas ornaments, cropped, text, watermark, logo, person, hands, blurry, lowres"),
+    "o2_escudo": (1024, 1024, [251, 252],
+        "3d render of a glossy polished gold shield badge icon, simple bevelled rim, smooth empty center, front view, "
+        f"centered with space around, {CINZA}, clean 3d icon",
+        "text, letters, symbol, cross, x mark, check mark, emblem, engraving, logo, cropped, blurry, lowres, watermark"),
+    "bg2_sala_dia": (832, 1216, [261],
+        "bright cozy living room in the morning, small christmas tree with red ornaments next to the big window, warm "
+        "fairy lights on the window frame, rolled green yoga mat on wooden floor, plants, soft natural light, no "
+        "people, interior photography, 35mm", "people, person, text, watermark, lowres, blurry, cartoon"),
+}
+for _nome, (_w, _h, _seeds, _pos, _neg) in R2.items():
+    for _i, _s in enumerate(_seeds, 1):
+        IMAGENS[f"{_nome}_{_i}"] = (_w, _h, _s, _pos, _neg)
+
+
 def fluxo(nome, w, h, seed, pos, neg):
     return {
         "4": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "sd_xl_base_1.0.safetensors"}},
@@ -78,6 +125,71 @@ def fluxo(nome, w, h, seed, pos, neg):
     }
 
 
+# ---- rodada 3: mesmo rosto em todas as cenas com IPAdapter Plus Face (referência = ref_rosto.png na pasta input
+# do ComfyUI, recortada da mulher que já está no vídeo). Sem insightface (DLL bloqueada pelo Smart App Control).
+REF_ROSTO = "ref_rosto.png"
+PESO_ROSTO = 0.8
+R3 = {
+    "p3_lista": (832, 1216, [301, 302, 303],
+        f"waist up photo of a {M2}, wearing a cozy red knit turtleneck sweater, holding a sheet of white paper with a "
+        f"short handwritten list in one hand and a pen in the other, looking down at the paper, thoughtful face, {RECORTE}",
+        NEG_P2 + ", book, notebook, looking at camera, big smile, readable text"),
+    "p3_alongando": (832, 1216, [311, 312, 313],
+        f"full body photo of a {M2}, wearing a loose lilac long sleeve t-shirt and gray leggings, barefoot, standing, "
+        f"doing a gentle side stretch, right arm raised over her head and bending to the side, left hand on her hip, "
+        f"calm happy face, front view, whole body in frame from head to feet, {RECORTE}",
+        NEG_P2 + ", crop top, bare belly, midriff, cheering, dancing, cut off hands, cropped feet, gray hair, muscular"),
+    "p3_celular": (832, 1216, [321, 322, 323],
+        f"waist up photo of a {M2}, wearing a red knit v-neck sweater, holding a smartphone in her right hand in front "
+        f"of her chest, looking down at the phone screen with a warm smile, left arm relaxed down, {RECORTE}",
+        NEG_P2 + ", both hands on phone, tangled fingers, phone call, phone at ear, looking at camera"),
+}
+ROSTO = set()
+for _nome, (_w, _h, _seeds, _pos, _neg) in R3.items():
+    for _i, _s in enumerate(_seeds, 1):
+        IMAGENS[f"{_nome}_{_i}"] = (_w, _h, _s, _pos, _neg)
+        ROSTO.add(f"{_nome}_{_i}")
+
+
+def fluxo_rosto(nome, w, h, seed, pos, neg):
+    wf = fluxo(nome, w, h, seed, pos, neg)
+    wf["20"] = {"class_type": "IPAdapterModelLoader", "inputs": {"ipadapter_file": "ip-adapter-plus-face_sdxl_vit-h.safetensors"}}
+    wf["21"] = {"class_type": "CLIPVisionLoader", "inputs": {"clip_name": "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors"}}
+    wf["22"] = {"class_type": "LoadImage", "inputs": {"image": REF_ROSTO}}
+    wf["23"] = {"class_type": "IPAdapterAdvanced", "inputs": {
+        "model": ["4", 0], "ipadapter": ["20", 0], "image": ["22", 0], "clip_vision": ["21", 0],
+        "weight": PESO_ROSTO, "weight_type": "linear", "combine_embeds": "concat",
+        "start_at": 0.3, "end_at": 1.0, "embeds_scaling": "V only"}}
+    wf["3"]["inputs"]["model"] = ["23", 0]
+    return wf
+
+
+# ---- rodada 3b: o SDXL não obedece pose (celular na mão, braços para cima). Então parte de uma imagem que já tem a
+# pose certa (img2img, denoise parcial) e o IPAdapter troca o rosto. Imagem base copiada para ComfyUI/input.
+BASE_POSE = {  # nome -> (imagem base em input/, denoise, sementes, prompt, negativo)
+    "p4_celular": ("pose_celular.png", 0.55, [401, 402], R3["p3_celular"][3], R3["p3_celular"][4]),
+    "p4_alongando": ("pose_alongando.png", 0.62, [411, 412],
+        f"full body photo of a {M2}, wearing a loose lilac long sleeve t-shirt that covers her belly and gray "
+        f"leggings, barefoot, standing, stretching with both arms raised over her head, eyes closed, calm smile, "
+        f"whole body in frame from head to feet, {RECORTE}", R3["p3_alongando"][4]),
+    "p4_lista": ("pose_lista.png", 0.55, [421, 422], R3["p3_lista"][3], R3["p3_lista"][4]),
+}
+for _nome, (_img, _dn, _seeds, _pos, _neg) in BASE_POSE.items():
+    for _i, _s in enumerate(_seeds, 1):
+        IMAGENS[f"{_nome}_{_i}"] = (0, 0, _s, _pos, _neg)
+
+
+def fluxo_pose(nome, w, h, seed, pos, neg):
+    img, dn = BASE_POSE[nome.rsplit("_", 1)[0]][:2]
+    wf = fluxo_rosto(nome, 64, 64, seed, pos, neg)
+    wf["30"] = {"class_type": "LoadImage", "inputs": {"image": img}}
+    wf["31"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["30", 0], "vae": ["4", 2]}}
+    wf["3"]["inputs"]["latent_image"] = ["31", 0]
+    wf["3"]["inputs"]["denoise"] = dn
+    del wf["5"]
+    return wf
+
+
 def post(wf):
     req = urllib.request.Request(URL + "/prompt", data=json.dumps({"prompt": wf}).encode(),
                                  headers={"Content-Type": "application/json"})
@@ -85,7 +197,13 @@ def post(wf):
 
 
 so = sys.argv[2].split(",") if len(sys.argv) > 2 else list(IMAGENS)
-fila = {post(fluxo(n, *IMAGENS[n])): n for n in so}
+def escolher(n):
+    if n.rsplit("_", 1)[0] in BASE_POSE:
+        return fluxo_pose
+    return fluxo_rosto if n in ROSTO else fluxo
+
+
+fila = {post(escolher(n)(n, *IMAGENS[n])): n for n in so}
 t0 = time.time()
 while fila:
     time.sleep(5)

@@ -302,6 +302,15 @@ da pessoa + pessoa recortada nítida, que anda menos. Legenda queimada numa caix
    presente da 1ª versão; o agente achou mais 6 com defeito (mão fundida, panetone que era bolo, escudo borrado).
    - O SDXL base ignora pose específica (braços acima da cabeça, ajoelhada): de 3 sementes, às vezes nenhuma
      obedece. Escolha a que serve à fala e ajuste o texto/cena, em vez de insistir.
+   - **Mesma pessoa em todas as cenas: IPAdapter Plus Face** (instalado em dez/2026:
+     `ComfyUI/custom_nodes/ComfyUI_IPAdapter_plus`, `models/ipadapter/ip-adapter-plus-face_sdxl_vit-h.safetensors`,
+     `models/clip_vision/CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors`). Não use FaceID/insightface: as DLLs
+     dele são bloqueadas pelo Smart App Control. Referência = recorte **só do rosto** (sem roupa) em
+     `ComfyUI/input/ref_rosto.png`. O que funcionou, depois de 3 tentativas:
+     - gerar do zero com o rosto (`fluxo_rosto`): o rosto fica igual, mas o IPAdapter atropela o prompt (copiou
+       a blusa da referência e nunca pôs o celular na mão). Peso 0,8 com `start_at` 0,3 ajuda na roupa, não na pose;
+     - **img2img sobre uma imagem que já tem a pose certa + IPAdapter** (`fluxo_pose`, denoise 0,55): mantém pose,
+       mão e objeto e troca o rosto. É o caminho certo. Atenção: se a base tem barriga de fora, continua tendo.
    - **Objeto simples (presente, caixa, ícone) sai melhor desenhado em código** do que no SDXL: veja
      `estilos/3d_explainer/presente_3d.py` (caixa 3/4 com degradê, fita, laço com volume, sombra; PNG já recortado).
    - Escudo/selo: gere o escudo **vazio** e desenhe o ✓ branco com sombra por cima (nunca peça o símbolo ao SDXL).
@@ -329,3 +338,25 @@ da pessoa + pessoa recortada nítida, que anda menos. Legenda queimada numa caix
      ~10 dB abaixo da voz (ducking com `sidechaincompress`) e suba nos últimos 10 s (oferta + CTA), com fade.
    - Efeito de banco vem com volume muito diferente entre si: confira os níveis separados (voz × trilha × efeitos
      por janela de 2 s). Efeito no máximo ~6 dB abaixo da voz; tecla e pop têm pico alto, use 0,3.
+
+## 9. VSL 16:9 para página de vendas (~4 min)
+
+Quando o usuário pedir VSL (vídeo longo para a página de vendas), use `kit/estilos/vsl_16x9/montar_vsl.py`
+(copie para `<oferta>/_work/vsl/`). Foi a VSL do 117 Exercícios BR (dez/2026): 1920x1080, 244 s, 664 palavras.
+
+1. **Pergunte formato e estilo** (16:9 página × 9:16 anúncio; mais gravação real × 3D explainer). O usuário escolheu
+   16:9 + "mais gravação real".
+2. **Roteiro** com a skill do produto (ugc-117: espelho → viragem → o que já tentou → mecanismo → prova → oferta
+   completa → garantia → CTA "clique no botão abaixo deste vídeo"). ~2,7 palavras/s na Thalita a +0%: 4 min ≈ 650
+   palavras. Narrador impessoal; o único depoimento é um real da página, citado como "relato que está na página".
+   Números por extenso no texto falado; a legenda converte para dígitos (`NUMEROS`).
+3. **Planos** (`PLANOS`, um por ideia, tempos tirados do `.palavras.json`): b-roll horizontal do Pixabay em tela
+   cheia com pan lento e gradiente escuro à esquerda/baixo para o texto; gravação da área de membros **dentro de um
+   celular** à direita com texto à esquerda; cards verde/claro para números, frase de autoridade, oferta (linhas com
+   valor), preço, garantia (escudo) e CTA com seta + rodapé "não substitui acompanhamento profissional".
+   Busque b-roll das cenas do espelho com `buscar_midias.py --orientacao qualquer` (sapato, escada, sofá, escritório).
+4. **Trilha em duas partes, só de banco e sem Content ID:** reflexiva no problema, esperançosa da apresentação do
+   produto até o CTA, com o pico da 2ª caindo na oferta; ducking sob a voz (~10 dB abaixo), efeitos baixos (whoosh só
+   nas trocas de card, pop nas pílulas). `--so-audio` mede antes do render.
+5. `--quadros t1,t2,…` antes do render (o render de 4 min leva ~15–20 min). Legenda: branca com contorno no escuro,
+   verde-escura sem contorno nos cards claros (contorno em fundo claro deixa as palavras grudadas).
