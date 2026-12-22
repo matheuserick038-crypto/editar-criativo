@@ -63,9 +63,23 @@ as imagens e o áudio do vídeo enviado) se o usuário pedir explicitamente para
 
 Se o usuário já respondeu algo no pedido, não pergunte de novo.
 
+**Voz preferida do usuário (21/12/2026): Roberta, do ElevenLabs, sem soar robótica.** Sem chave de API, gere pelo
+site, no Chrome dele, onde já está logado (`elevenlabs.io/app/speech-synthesis/text-to-speech`):
+1. Voz "Roberta - Casual, Engaging and Clear", modelo v4, **estabilidade perto de 28%** (50% soa mais plana),
+   similaridade 75%.
+2. Escreva como conversa: reticências onde ela respiraria, "ó", "né?", "tá?", "sabe?" no máximo 2 ou 3 por vídeo,
+   números por extenso, `hook` e `body` no mesmo áudio. Oferta e preço não mudam.
+3. Cada geração cria 2 versões e gasta os caracteres uma vez. Baixe as duas; o arquivo pode ficar alguns segundos
+   como `.tmp` antes de ganhar o nome.
+4. Copie para `05_audios/<id>.mp3`, ponha o mesmo texto no lote, `"narracao": {"motor": "existente"}`, e rode
+   `narrar.py --refazer`: a legenda sai com o texto do roteiro, não com o "117" que a transcrição escreve.
+5. **O plano grátis não tem licença comercial.** Olhe o plano em `/app/subscription` e avise antes de o vídeo virar
+   anúncio. Assinar é com o usuário.
+
 **Modo autônomo** (pedido do usuário em 21/12/2026: "a ponto de eu não precisar fazer quase nada"): quando ele
 pedir para fazer tudo, ou não quiser decidir, não abra as perguntas. Use: criativos novos, 4 vídeos com ideias
-bem diferentes, legenda variada, voz grátis. Diga em uma linha o que escolheu. Pergunte só o que gasta dinheiro,
+bem diferentes, legenda variada, voz da Roberta se houver crédito
+(senão, voz grátis). Diga em uma linha o que escolheu. Pergunte só o que gasta dinheiro,
 publica ou não dá para descobrir.
 
 **ElevenLabs:** a chave fica em `~/.config/editar-criativo/.env` (`ELEVENLABS_API_KEY=` e, opcional,
@@ -294,8 +308,8 @@ mais `01_prontos/lote_NN_resumo.csv`. Lotes grandes demoram (≈20–60 s por cr
 ## 7. Conferir e entregar
 
 Renderize em `--saida _work/teste` e confira **todos** os vídeos, inteiros, antes de copiar para `01_prontos`:
-`python "$KIT/conferir.py" "<oferta>/_work/teste"` gera uma folha de quadros por vídeo e mede o volume (alvo
-−14 LUFS). Veja cada folha com Read. Olhar um quadro só não basta: num lote de 4 (21/12/2026) os 4 pareciam
+`python "$KIT/conferir.py" "<oferta>/_work/teste"` gera uma folha de quadros por vídeo, mede o volume (alvo
+−14 LUFS) e aponta tela preta. Veja cada folha com Read. Olhar um quadro só não basta: num lote de 4 (21/12/2026) os 4 pareciam
 certos no texto e foram reprovados na folha. Reprove e troque a cena se:
 - a 1ª imagem é escura, vazia ou o objeto ficou fora do corte (vídeo horizontal cortado no centro: recorte
   antes com `crop=ih*9/16:ih:(iw-ih*9/16)*0.86:0`, mudando o 0.86 até centralizar);

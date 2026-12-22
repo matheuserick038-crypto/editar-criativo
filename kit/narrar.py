@@ -14,9 +14,11 @@ from __future__ import annotations
 import argparse
 import asyncio
 import base64
+import difflib
 import json
 import re
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -157,6 +159,38 @@ def _limpar(texto: str) -> str:
     return re.sub(r"\s+", " ", (texto or "").strip())
 
 
+def _chave(palavra: str) -> str:
+    sem_acento = unicodedata.normalize("NFKD", palavra.lower())
+    return "".join(c for c in sem_acento if c.isalnum())
+
+
+def alinhar_ao_roteiro(texto: str, ouvidas: list[dict]) -> list[dict]:
+    """Palavras do roteiro com o tempo do áudio. O Whisper escreve "117" onde se fala "cento e dezessete";
+    a legenda e os gatilhos `palavra:` precisam do texto do roteiro. Trecho diferente divide o tempo por letras."""
+    roteiro = [p for p in texto.split() if _chave(p)]
+    ouvidas = [p for p in ouvidas if _chave(p["t"])]
+    if not roteiro or not ouvidas:
+        return ouvidas
+    comparar = difflib.SequenceMatcher(None, [_chave(p) for p in roteiro], [_chave(p["t"]) for p in ouvidas], False)
+    if comparar.ratio() < 0.5:
+        log("aviso: o áudio não parece ser deste roteiro; usando a transcrição")
+        return ouvidas
+    saida: list[dict] = []
+    for tipo, r0, r1, o0, o1 in comparar.get_opcodes():
+        if tipo == "equal":
+            saida += [{"t": roteiro[r0 + i], "ini": ouvidas[o0 + i]["ini"], "fim": ouvidas[o0 + i]["fim"]}
+                      for i in range(r1 - r0)]
+        elif r1 > r0:
+            ini = ouvidas[o0]["ini"] if o1 > o0 else (saida[-1]["fim"] if saida else 0.0)
+            fim = ouvidas[o1 - 1]["fim"] if o1 > o0 else (ouvidas[o0]["ini"] if o0 < len(ouvidas) else ini)
+            letras = [len(_chave(p)) for p in roteiro[r0:r1]]
+            passo = max(fim - ini, 0.0) / sum(letras)
+            for palavra, n in zip(roteiro[r0:r1], letras):
+                saida.append({"t": palavra, "ini": round(ini, 3), "fim": round(ini + n * passo, 3)})
+                ini += n * passo
+    return saida
+
+
 def narrar_criativo(oferta: Path, criativo: dict, ajustes: dict, refazer: bool) -> dict:
     cid = criativo["id"]
     audios = oferta / "05_audios"
@@ -178,7 +212,9 @@ def narrar_criativo(oferta: Path, criativo: dict, ajustes: dict, refazer: bool) 
         if existente.suffix.lower() != ".mp3":
             ffmpeg("-i", existente, "-ac", "1", "-ar", "44100", "-b:a", "160k", final)
         palavras = transcrever(final, work / "palavras_whisper.json")["palavras"]
-        n_hook = len(_limpar(criativo.get("hook")).split())
+        gancho = _limpar(criativo.get("hook"))
+        palavras = alinhar_ao_roteiro(f"{gancho} {_limpar(criativo.get('body'))}", palavras)
+        n_hook = len([p for p in gancho.split() if _chave(p)])
         fim_hook = criativo.get("gancho_duracao") or (palavras[n_hook - 1]["fim"] if 0 < n_hook <= len(palavras) else 3.0)
         meta = {"palavras": palavras, "fim_hook": round(float(fim_hook), 3), "duracao": round(duracao(final), 3)}
         gravar_json(meta_path, meta)
