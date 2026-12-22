@@ -63,6 +63,11 @@ as imagens e o áudio do vídeo enviado) se o usuário pedir explicitamente para
 
 Se o usuário já respondeu algo no pedido, não pergunte de novo.
 
+**Modo autônomo** (pedido do usuário em 21/12/2026: "a ponto de eu não precisar fazer quase nada"): quando ele
+pedir para fazer tudo, ou não quiser decidir, não abra as perguntas. Use: criativos novos, 4 vídeos com ideias
+bem diferentes, legenda variada, voz grátis. Diga em uma linha o que escolheu. Pergunte só o que gasta dinheiro,
+publica ou não dá para descobrir.
+
 **ElevenLabs:** a chave fica em `~/.config/editar-criativo/.env` (`ELEVENLABS_API_KEY=` e, opcional,
 `ELEVENLABS_VOICE_ID=`). Se faltar, ofereça abrir o arquivo no Bloco de Notas para o usuário colar.
 Nunca imprima a chave nem a coloque em comando de shell.
@@ -123,6 +128,25 @@ Escreva em português do Brasil (ou de Portugal se a oferta for PT), tom UGC fal
 - Respeite políticas de anúncio: nada de promessa de cura, renda garantida, ou "você é [atributo pessoal]".
 
 **Criativos novos:** N roteiros com ângulos diferentes.
+
+**Gancho que para o dedo** — cada roteiro passa por estas perguntas antes de virar vídeo:
+1. A pessoa se reconhece numa **cena** em 2 s, sem ouvir o nome do produto? ("seis horas de estrada, e aí chega
+   a pior parte: descer do carro"). Lista de benefícios não é gancho.
+2. A 1ª imagem mostra o objeto da fala, grande e claro (falou mala, aparece a mala)?
+3. Dá para resumir a ideia em 3 palavras, e elas são diferentes das dos outros vídeos do lote? Trocar só a frase
+   mantendo a ideia não é criativo novo.
+4. O preço falado, o da faixa, o da página e o do checkout são o mesmo? Abra o checkout e leia; não confie no
+   lote antigo.
+Falhou em uma, reescreva antes de renderizar.
+
+**Fim de ano (15/12 a 10/01):** a pessoa viaja, gasta com festa e segura dinheiro. Não brigue com isso, use:
+| Ideia | Cena |
+|---|---|
+| Vai junto na viagem | mala, estrada, aeroporto: "não pesa e vai no celular" |
+| Alívio depois do trajeto | horas no carro ou no ônibus |
+| Conta pequena | custa o mesmo que uma pizza, pagamento único, sem mensalidade |
+| Virada | academia cheia em janeiro e vazia em fevereiro: começar menor, hoje |
+Não invente prazo, vaga ou "última chance": a data já dá o motivo.
 
 **Avatar do usuário** (documento de persona/pesquisa — ex.: "SEARCH 1 - <oferta>.txt" no cofre): leia inteiro e
 escreva a partir dele, não de suposições. Use: subnicho prioritário; cenas de "Everyday Life Relatability"
@@ -269,9 +293,19 @@ mais `01_prontos/lote_NN_resumo.csv`. Lotes grandes demoram (≈20–60 s por cr
 
 ## 7. Conferir e entregar
 
-Extraia 1 quadro de 2–3 criativos e veja com Read:
-`ffmpeg -ss 1.5 -i "01_prontos/c01.mp4" -frames:v 1 "_work/check_c01.jpg"`
-Confira: faixa de gancho legível, legenda sincronizada e dentro da tela, cortes sem tela preta.
+Renderize em `--saida _work/teste` e confira **todos** os vídeos, inteiros, antes de copiar para `01_prontos`:
+`python "$KIT/conferir.py" "<oferta>/_work/teste"` gera uma folha de quadros por vídeo e mede o volume (alvo
+−14 LUFS). Veja cada folha com Read. Olhar um quadro só não basta: num lote de 4 (21/12/2026) os 4 pareciam
+certos no texto e foram reprovados na folha. Reprove e troque a cena se:
+- a 1ª imagem é escura, vazia ou o objeto ficou fora do corte (vídeo horizontal cortado no centro: recorte
+  antes com `crop=ih*9/16:ih:(iw-ih*9/16)*0.86:0`, mudando o 0.86 até centralizar);
+- a imagem não é o que a fala diz (batata no lugar de pizza, quadra de vôlei no lugar de academia);
+- o texto nomeia um exercício e aparece outro (junte num texto só: "Quadril, ombro e coluna");
+- aparece marca de terceiros, texto em outro idioma ou cripto/dinheiro prometendo ganho;
+- faixa ou legenda cobre o que importa, sai da tela, ou há tela preta.
+Antes de escolher b-roll, monte a folha dos candidatos: a busca do banco devolve muita coisa fora do tema.
+Para ir mais rápido, rode um processo por id em paralelo (`--ids c01 --sem-narrar`, até 4), com a narração já
+gerada antes por `narrar.py`.
 Entregue: pasta `01_prontos`, quantidade, e o CSV para nomear os anúncios no Gerenciador.
 
 ## 8. Estilo "3D explainer" (cards + recorte com profundidade, sem apresentadora)
