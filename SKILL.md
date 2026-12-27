@@ -415,3 +415,27 @@ Quando o usuário pedir VSL (vídeo longo para a página de vendas), use `kit/es
    `anatomy`, `cgi`, `render`, `ai generated` e confira a folha de miniaturas antes de usar.
 7. `--quadros t1,t2,…` antes do render (o render de 4 min leva ~15–20 min). Legenda: branca com contorno no escuro,
    verde-escura sem contorno nos cards claros (contorno em fundo claro deixa as palavras grudadas).
+
+## 10. Estilo "papel em movimento" (produto de folhas, PDF, planner, apostila)
+
+Para produto que é papel ou arquivo, sem b-roll e sem cara de IA: as páginas reais do produto entram, giram, recebem
+marca-texto, lápis e zoom no tempo da fala. Kit em `kit/estilos/papel_em_movimento/`; feito para o Ciências em 1
+Clique (dez/2026, 3 vídeos de ~40 s). O usuário pediu 35 a 40 s, dinâmico, com curiosidade e oferta no fim, e já
+entregar o vídeo pronto com a voz dentro.
+
+1. **Pasta de trabalho:** copie o kit, rode `npm i puppeteer-core`, crie `img/` (fontes `titulo.woff2`, `corpo.woff2`),
+   `cap/` (páginas e telas reais em alta), `snd/` (efeitos e trilha de banco) e `a/` (voz).
+2. **Voz:** `aperta.py voz.mp3 a/v1.wav 38` encurta as pausas e chega ao tempo pedido. Transcreva **depois** disso e grave
+   `words.js` como `const WD={1:[["palavra",inicio,fim],...]}`, corrigindo o que a transcrição errar.
+3. **Cenas:** um `v1.js` por vídeo (veja `exemplo.js`): `S` cena, `P` folha com câmera, `T` título, `HD` faixa atrás do
+   título, `MK` marca-texto, `LN` risco, `CUR_` cursor, `PRECO`, `BONUS`, `CTA`, `LEG` legenda. Tudo é função do tempo.
+4. **Conferir antes de renderizar:** `node render.js v1 quadros 0,1.2,...` e `python folha.py v1`.
+5. **Render:** `node render.js v1 tudo f1 4` (3 vídeos juntos: ~7 min). Para corrigir um trecho, só ele:
+   `node render.js v1 tudo f1 4 31.9-35.8`. Depois `python mix.py 1` e junte com o ffmpeg.
+
+O que a revisão pegou, para não repetir:
+- título em cima da folha fica ilegível: use sempre `HD` atrás dele;
+- resposta mostrada tem de ser da mesma versão da folha mostrada (o gabarito era de outra);
+- o título do quadro 0 já deve estar na tela (tempo negativo), senão a capa sai vazia;
+- meça a posição de palavras e números no DOM antes de circular; no olho, o círculo cai no lugar errado;
+- "+ bônus", preço e "pagamento único" precisam de espaço próprio, sem sobrepor.
