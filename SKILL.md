@@ -439,3 +439,39 @@ O que a revisão pegou, para não repetir:
 - o título do quadro 0 já deve estar na tela (tempo negativo), senão a capa sai vazia;
 - meça a posição de palavras e números no DOM antes de circular; no olho, o círculo cai no lugar errado;
 - "+ bônus", preço e "pagamento único" precisam de espaço próprio, sem sobrepor.
+
+## 11. Estilo "demonstração com voz" (exercício real + tela do produto) e time de críticos
+
+Usado nos 6 vídeos do 117 Ejercicios para o México (dez/2026, 27 a 31 s, espanhol). Cada fala mostra o exercício ou a
+tela do produto que ela cita. Kit em `kit/estilos/demonstracao_com_voz/`: copie os `.py` para `<oferta>/_work/`.
+
+1. **Voz primeiro.** `05_audios/<id>.mp3` e `<id>.palavras.json` (`[{"palavra","inicio","fim"}]`). Depois rode
+   `ajustar_pausas.py <05_audios> r1 r2 …`: sem isso a legenda acende até 0,67 s antes da voz depois de cada pausa.
+   O que sair como CONFERIR precisa de transcrição do trecho; confirmado, rode com `--forcar`.
+2. **Plano** em `planos/<id>.json` (veja `exemplo_plano.json`): `faixa` (nome + preço) e `cenas`, cada uma com
+   `desde` = número da palavra em que entra, `layout` (`quadro`, `cheia`, dividida), `midia`, `inicio`, `velocidade`, `texto`.
+3. **Montar e conferir:** `python _work/montar_mx.py r1 --saida _work/teste`, `python _work/checar.py <video> r1`,
+   `python _work/folha.py <video>`. Um render por vez (41 s com o computador livre, até 2,5 min sem memória); a trilha de cada id fica no topo do `mix.py`.
+4. **Trilha:** instrumental de academia, bem baixo: 22 LU abaixo da voz (o usuário pediu para não atrapalhar a voz).
+5. **ElevenLabs sem conseguir baixar** (o Chrome abre "Salvar como" e o usuário está longe): toque a geração na página e
+   grave com `gravar_som_interno.py`, sem nenhum outro som tocando; confira o texto por transcrição. Isso não muda a
+   licença: voz do plano grátis não vai para anúncio.
+
+**Time de críticos** (quando o usuário pedir agentes ou críticos exigentes): quatro áreas separadas: gancho e venda;
+idioma, legenda e som; imagem quadro a quadro; fatos, oferta e política da Meta. Dez critérios, corte 8,5 em todos, vale
+a menor nota. Cada defeito precisa de segundo exato, quadro e troca possível; separe o que BLOQUEIA de melhoria.
+- Congele uma cópia do vídeo para a avaliação e confirme que o arquivo entregue é o mesmo.
+- Da segunda rodada em diante, avalie só o que mudou, e grave a nota de cada vídeo logo: o limite de uso pode cair no meio.
+- Crítico também erra: confira o quadro ampliado antes de mandar refazer.
+
+O que a revisão pegou, para não repetir:
+- **não apague estampa de camisa** (o usuário dispensou): o retoque come braço, deixa franja branca e tarja preta. Se a
+  frase da camisa distrai, troque a cena ou escolha o momento em que os braços a cobrem;
+- marca de terceiros no equipamento se apaga só onde o corpo não passa na frente;
+- folha pequena esconde defeito: amplie as mãos, os cotovelos e as bordas de cada cena retocada;
+- dois vídeos do lote não podem abrir com os mesmos clipes, nem com a mesma cor de faixa;
+- plano de R$/$ menor nunca aparece com o vídeo ou o bônus que só existe no plano maior;
+- cartões de texto trocam em corte seco: na transição cruzada os dois textos se misturam;
+- desacelerar com interpolação duplica dedos; prefira velocidade 1,0 e cena mais curta;
+- palavra que a transcrição lê diferente ("vías" por "días"): teste em várias janelas antes de culpar a voz. Se
+  persistir, use a mesma frase de outra narração da mesma voz, com a emenda dentro do silêncio.

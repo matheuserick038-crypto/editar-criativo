@@ -1,0 +1,195 @@
+{
+ "id": "r5",
+ "faixa": {
+  "linhas": [
+   "117 ejercicios de movilidad",
+   "+ calendario semanal",
+   "Plan Completo · $297 MXN · Pago único"
+  ],
+  "cor": "#0B5E63",
+  "cor_texto": "#FFFFFF"
+ },
+ "cenas": [
+  {
+   "desde": 0,
+   "layout": "quadro",
+   "midia": "02_brutos/ex_rocking_a_q.mp4",
+   "inicio": 0.0,
+   "velocidade": 1.0,
+   "midia2": null,
+   "inicio2": 0.0,
+   "texto": "LUNES: CADERA",
+   "texto2": null,
+   "efeito": null,
+   "nota": ""
+  },
+  {
+   "desde": 2,
+   "layout": "quadro",
+   "midia": "02_brutos/ex_cuad_ante_c_q.mp4",
+   "inicio": 3.5,
+   "velocidade": 1.0,
+   "midia2": null,
+   "inicio2": 0.0,
+   "texto": "MARTES: ESPALDA Y HOMBROS",
+   "texto2": null,
+   "efeito": "whoosh",
+   "nota": "",
+   "zoom": 1.17,
+   "foco": [
+    0.95,
+    1.0
+   ]
+  },
+  {
+   "desde": 4,
+   "layout": "quadro",
+   "midia": "02_brutos/ex_muneca_b_q.mp4",
+   "inicio": 3.0,
+   "velocidade": 1.0,
+   "midia2": null,
+   "inicio2": 0.0,
+   "texto": "JUEVES: MUÑECAS",
+   "texto2": null,
+   "efeito": "whoosh",
+   "nota": ""
+  },
+  {
+   "desde": 7,
+   "layout": "cheia",
+   "midia": "02_brutos/ed7_tela_semana_corte.mp4",
+   "inicio": 0.0,
+   "velocidade": 1.0,
+   "midia2": null,
+   "inicio2": 0.0,
+   "texto": "PLAN COMPLETO",
+   "texto2": null,
+   "efeito": "pop",
+   "nota": "",
+   "legenda_uma": true
+  },
+  {
+   "desde": 17,
+   "layout": "cheia",
+   "midia": "02_brutos/ed7_tela_lunes_corte.mp4",
+   "inicio": 0.0,
+   "velocidade": 1.0,
+   "midia2": null,
+   "inicio2": 0.0,
+   "texto": "PLAN COMPLETO",
+   "texto2": null,
+   "efeito": "toque",
+   "nota": "",
+   "efeito_em": 0.85,
+   "legenda_uma": true
+  },
+  {
+   "desde": 24,
+   "layout": "quadro",
+   "midia": "02_brutos/ex_gato_a_q.mp4",
+   "inicio": 0.0,
+   "velocidade": 1.0,
+   "midia2": null,
+   "inicio2": 0.0,
+   "texto": "MARTES: GATO CAMELLO",
+   "texto2": null,
+   "efeito": null,
+   "nota": ""
+  },
+  {
+   "desde": 30,
+   "layout": "cheia",
+   "midia": "02_brutos/tela_pdf.mp4",
+   "inicio": 0.0,
+   "velocidade": 1.0,
+   "midia2": null,
+   "inicio2": 0.0,
+   "texto": "PLAN COMPLETO",
+   "texto2": null,
+   "efeito": null,
+   "nota": "",
+   "legenda_uma": true
+  },
+  {
+   "desde": 35,
+   "layout": "cheia",
+   "midia": "02_brutos/tela_toque_video.mp4",
+   "inicio": 0.8,
+   "velocidade": 1.0,
+   "midia2": null,
+   "inicio2": 0.0,
+   "texto": "PLAN COMPLETO",
+   "texto2": null,
+   "efeito": "toque",
+   "nota": "",
+   "efeito_em": 0.25,
+   "legenda_uma": true
+  },
+  {
+   "desde": 39,
+   "layout": "quadro",
+   "midia": "02_brutos/ex_decubito_a_q.mp4",
+   "inicio": 0.4,
+   "velocidade": 1.0,
+   "midia2": null,
+   "inicio2": 0.0,
+   "texto": "COMPLETO · $297 MXN",
+   "texto2": null,
+   "efeito": "pop",
+   "nota": ""
+  },
+  {
+   "desde": 47,
+   "layout": "cheia",
+   "midia": "02_brutos/br_polegar_celular_1.mp4",
+   "inicio": 0.0,
+   "velocidade": 1.0,
+   "midia2": null,
+   "inicio2": 0.0,
+   "texto": null,
+   "texto2": null,
+   "efeito": "whoosh",
+   "nota": ""
+  },
+  {
+   "desde": 53,
+   "layout": "quadro",
+   "midia": "02_brutos/ex_gluteo_b_q.mp4",
+   "inicio": 0.9,
+   "velocidade": 1.0,
+   "midia2": null,
+   "inicio2": 0.0,
+   "texto": "7 DÍAS DE GARANTÍA",
+   "texto2": null,
+   "efeito": null,
+   "nota": "",
+   "zoom": 1.25,
+   "foco": [
+    0.4,
+    0.0
+   ]
+  },
+  {
+   "desde": 60,
+   "layout": "quadro",
+   "midia": "02_brutos/ex_tobillo_a_q.mp4",
+   "inicio": 0.9,
+   "velocidade": 1.0,
+   "midia2": null,
+   "inicio2": 0.0,
+   "texto": "Y OTRA VEZ LUNES",
+   "texto2": null,
+   "efeito": null,
+   "nota": "",
+   "zoom": 1.2,
+   "foco": [
+    0.3,
+    0.0
+   ]
+  }
+ ],
+ "musica": "06_efeitos/trilha.mp3",
+ "quebras": [
+  30
+ ]
+}
